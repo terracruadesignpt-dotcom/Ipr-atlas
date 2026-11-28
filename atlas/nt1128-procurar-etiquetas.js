@@ -14,6 +14,11 @@
  *  9. (20h24) Encomenda «Artigo matricial ou caderneta»: em vez de um campo para tudo, cinco campos separados
  *     (Concelho, Freguesia, Artigo, Secção, NIC) e «Localizar no mapa». Os dois campos antigos (#ipe-local, #ipe-artigo)
  *     continuam no formulário, escondidos, e são preenchidos a partir dos novos, para a encomenda seguir igual.
+ * 10. (20h34) Autocompletar em todos os campos de formulário sobre lugares (local, concelho, freguesia, morada, lugar,
+ *     sítio, localidade, cidade): ao escrever «Garv» aparece «Garvão · Ourique, Beja». Aceita erros (Photon, só Portugal).
+ *     Ao escolher uma freguesia, o campo do concelho ao lado enche-se sozinho se estiver vazio.
+ * 11. (20h34) «Ir» também no NIC, no conversor NIC ⇄ artigo e nos campos do artigo: os botões «Localizar», «Converter» e
+ *     «Localizar no mapa» passam a «Ir», verdes como o da pesquisa, e Enter em qualquer desses campos carrega no «Ir».
  *  8. (20h23) Botão «Actualizar» (↻) na barra de topo, no site e na app instalada, que não tem o recarregar do navegador.
  *  7. No telemóvel, à entrada (uma vez por visita): o Atlas está optimizado para computador e tablet; «Continuar» ou «Instalar a app».
  * Desliga-se com ?procura=0. Terracrua Design. */
@@ -382,6 +387,112 @@
     });
   }
   setTimeout(camposArtigo, 1500); setInterval(camposArtigo, 4000);
+
+  // ───────── 10. autocompletar lugares nos formulários ─────────
+  var RE_LUGAR = /(local|concelho|munic|freguesia|parish|morada|endere|address|lugar|s[ií]tio|localidade|cidade|city|town|location)/i;
+  function tipoCampo(i) {
+    var k = (i.getAttribute("data-k") || "") + " " + (i.id || "") + " " + (i.name || "") + " " + (i.placeholder || "") + " " + (i.getAttribute("aria-label") || "");
+    var l = i.labels && i.labels[0] ? i.labels[0].textContent : (i.closest("label") ? i.closest("label").textContent : "");
+    var t = k + " " + l;
+    if (/conc|munic/i.test(t)) return "conc";
+    if (/freg|parish/i.test(t)) return "freg";
+    if (RE_LUGAR.test(t)) return "lugar";
+    return "";
+  }
+  function serveAuto(i) {
+    if (!i || i.tagName !== "INPUT" || i.__iprAuto === 0) return false;
+    if (!/^(text|)$/.test(i.type || "text") || i.type === "search" || i.id === "ipe-q" || i.readOnly || i.disabled) return false;
+    if (i.closest("#ipe-busca,.ipr-exd-sug,[role=search]") || i.getAttribute("aria-autocomplete")) return false;
+    return !!tipoCampo(i);
+  }
+  var AU = { ul: null, inp: null, lista: [], act: -1, tmo: 0, ctl: null };
+  function auFechar() { if (AU.ul) AU.ul.hidden = true; AU.act = -1; }
+  function auPor() {
+    if (!AU.ul) {
+      AU.ul = D.createElement("ul"); AU.ul.id = "ipr-auto"; AU.ul.setAttribute("role", "listbox");
+      AU.ul.style.cssText = "position:fixed;z-index:2147483300;list-style:none;margin:0;padding:4px;background:#202319;border:1px solid #3f4630;border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:260px;overflow:auto;font:14px/1.3 system-ui,sans-serif;color:#e9eadf";
+      AU.ul.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      AU.ul.addEventListener("click", function (e) { var li = e.target.closest("[data-i]"); if (li) auEscolher(+li.getAttribute("data-i")); });
+      D.body.appendChild(AU.ul);
+    }
+    var b = AU.inp.getBoundingClientRect();
+    AU.ul.style.left = Math.round(b.left) + "px"; AU.ul.style.top = Math.round(b.bottom + 3) + "px"; AU.ul.style.width = Math.max(220, Math.round(b.width)) + "px";
+  }
+  function auMostrar() {
+    if (!AU.lista.length || !AU.inp) { auFechar(); return; }
+    auPor();
+    AU.ul.innerHTML = AU.lista.map(function (r, i) {
+      return '<li role="option" data-i="' + i + '" style="padding:8px 9px;border-radius:6px;cursor:pointer' + (i === AU.act ? ";background:rgba(181,211,52,.18)" : "") + '"><b style="font-weight:600">' + esc(r.nome) + '</b>' + (r.onde ? '<small style="display:block;color:#a6aa95;font-size:12px;margin-top:2px">' + esc(r.onde) + "</small>" : "") + "</li>";
+    }).join("");
+    AU.ul.hidden = false;
+  }
+  function auEscolher(i) {
+    var r = AU.lista[i], inp = AU.inp; if (!r || !inp) return;
+    inp.value = r.nome;
+    try { inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {}
+    if (tipoCampo(inp) === "freg" && r.conc) { // enche o concelho ao lado, se estiver vazio
+      var f = inp.form || inp.closest("#ipr-art5,.ipe-mp,form,div");
+      var cc = f && [].filter.call(f.querySelectorAll("input"), function (x) { return x !== inp && tipoCampo(x) === "conc"; })[0];
+      if (cc && !cc.value.trim()) { cc.value = r.conc; try { cc.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {} }
+    }
+    auFechar();
+  }
+  function auPedir(q, tipo) {
+    if (AU.ctl) try { AU.ctl.abort(); } catch (e) {}
+    AU.ctl = W.AbortController ? new AbortController() : null;
+    var extra = tipo === "conc" ? "&osm_tag=boundary:administrative&osm_tag=place:town&osm_tag=place:city&osm_tag=place:municipality" : tipo === "freg" ? "&osm_tag=boundary:administrative&osm_tag=place" : "";
+    fetchOrig("https://photon.komoot.io/api/?limit=8&lang=default&bbox=-31.6,32.3,-6.1,42.2" + extra + "&q=" + encodeURIComponent(q), AU.ctl ? { signal: AU.ctl.signal } : {})
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!AU.inp || AU.inp.value.trim() !== q) return;
+        var vistos = {};
+        AU.lista = (j.features || []).filter(function (x) { return x.properties && x.properties.countrycode === "PT"; }).map(function (x) {
+          var p = x.properties, nome = p.name || [p.street, p.housenumber].filter(Boolean).join(" ") || "";
+          if (tipo === "lugar" && p.street && p.name && p.osm_key !== "highway") nome = p.name;
+          var conc = p.county || p.city || "";
+          var onde = [p.city && p.city !== nome ? p.city : "", p.county && p.county !== nome && p.county !== p.city ? p.county : "", p.state && p.state !== nome ? p.state : ""].filter(Boolean).slice(0, 3).join(", ");
+          return { nome: nome, onde: onde, conc: conc !== nome ? conc : "" };
+        }).filter(function (r) { var k = (r.nome + "|" + r.onde).toLowerCase(); if (!r.nome || vistos[k]) return false; vistos[k] = 1; return true; }).slice(0, 7);
+        AU.act = -1; auMostrar();
+      }).catch(function () {});
+  }
+  D.addEventListener("input", function (e) {
+    var i = e.target; if (!serveAuto(i) || !e.isTrusted) return;
+    AU.inp = i; var q = i.value.trim(); clearTimeout(AU.tmo);
+    if (q.length < 2) { auFechar(); return; }
+    AU.tmo = setTimeout(function () { auPedir(q, tipoCampo(i)); }, 220);
+  }, true);
+  D.addEventListener("keydown", function (e) {
+    if (!AU.ul || AU.ul.hidden || e.target !== AU.inp) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); AU.act = Math.min(AU.lista.length - 1, AU.act + 1); auMostrar(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); AU.act = Math.max(0, AU.act - 1); auMostrar(); }
+    else if (e.key === "Enter" && AU.act >= 0) { e.preventDefault(); e.stopPropagation(); auEscolher(AU.act); }
+    else if (e.key === "Escape") auFechar();
+  }, true);
+  D.addEventListener("focusout", function (e) { if (e.target === AU.inp) setTimeout(auFechar, 180); }, true);
+  W.addEventListener("scroll", function () { if (AU.ul && !AU.ul.hidden && AU.inp) auPor(); }, true);
+  D.addEventListener("focusin", function (e) { var i = e.target; if (serveAuto(i) && i.getAttribute("autocomplete") !== "off") i.setAttribute("autocomplete", "off"); }, true);
+
+  // ───────── 11. «Ir» no NIC, no conversor e no artigo ─────────
+  var PARES = [["ipe-nic", "#ipe-nic-ir"], ["tcd-conv-in", "#tcd-conv-ir"]];
+  function botaoDe(i) {
+    for (var k = 0; k < PARES.length; k++) if (i.id === PARES[k][0]) return D.querySelector(PARES[k][1]);
+    var a5 = i.closest && i.closest("#ipr-art5"); if (a5) return a5.querySelector("[data-ir]");
+    return null;
+  }
+  function irVerde() {
+    ["#ipe-nic-ir", "#tcd-conv-ir", "#ipr-art5 [data-ir]"].forEach(function (q) {
+      var b = D.querySelector(q); if (!b || b.__iprIr) return; b.__iprIr = 1;
+      b.setAttribute("title", b.textContent.trim()); b.textContent = EN() ? "Go" : "Ir"; b.classList.add("ipr-ir");
+    });
+  }
+  setInterval(irVerde, 2000); setTimeout(irVerde, 1200);
+  D.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || (AU.ul && !AU.ul.hidden && AU.act >= 0)) return;
+    var i = e.target; if (!i || i.tagName !== "INPUT") return;
+    var b = botaoDe(i); if (!b) return;
+    e.preventDefault(); e.stopPropagation(); b.click();
+  }, true);
 
   // ───────── 8. botão «Actualizar» ─────────
   function refrescar() {
