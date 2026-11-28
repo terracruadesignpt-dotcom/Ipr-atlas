@@ -35,7 +35,11 @@ jobs:
           l = json.load(open('lista.json')); f = set(open('feitos.txt').read().split())
           p = [x.split('#')[0].strip() for x in open('ferramentas/snit-prioridade.txt')]
           p = [x for x in p if x]
-          falta = [d for d in p if d in l and d not in f]
+          refazer = {x.rstrip('!') for x in p if x.endswith('!')}   # «0205!»: refazer mesmo que já esteja feita
+          p = [x.rstrip('!') for x in p]
+          falta = [d for d in p if d in l and (d not in f or d in refazer)]
+          if refazer:  # o copiar salta o que está em feitos.txt; tira-se de lá o que é para refazer
+              open('feitos.txt', 'w').write('\n'.join(sorted(f - refazer)) + '\n')
           print('prioritárias por fazer:', falta, '· fora do SNIT:', [d for d in p if d not in l], file=sys.stderr)
           print('camaras=' + json.dumps(falta))
           PY

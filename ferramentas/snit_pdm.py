@@ -96,11 +96,15 @@ def camadas(cap):
     cs = []
     for m in re.finditer(r'<Layer\b[^>]*>\s*<Name>([\s\S]*?)</Name>\s*<Title>([\s\S]*?)</Title>([\s\S]*?)(?=<Layer\b|</Layer>)', cap):
         nome, tit, resto = m.group(1).strip(), re.sub(r'\s+', ' ', m.group(2)).strip(), m.group(3)
-        n = nome.lower()
+        n = (nome + ' ' + tit).lower()   # 28/11/2026: também o título (Beja e outras usam nomes curtos; o m90569 já fazia assim)
         if ('ordenamento' in n or 'condicionante' in n) and not any(c[0] == nome for c in cs):
             bb = re.search(r'<LatLonBoundingBox[^>]*minx="([-\d.eE]+)"[^>]*miny="([-\d.eE]+)"[^>]*maxx="([-\d.eE]+)"[^>]*maxy="([-\d.eE]+)"', resto)
             cs.append([nome, tit or nome.replace('_', ' '), [float(v) for v in bb.groups()] if bb else None])
-    cs.sort(key=lambda c: (0 if 'ordenamento' in c[0].lower() else 1, c[0].lower()))
+    # 28/11/2026: as plantas gerais (sem folha numerada, «_-_01_-_») vêm primeiro, Ordenamento e depois Condicionantes; só
+    # depois as folhas. Antes, em concelhos com muitas folhas de ordenamento (Odemira tem 28), as 10 primeiras do servico.json
+    # eram todas folhas de ordenamento e a Planta de Condicionantes ficava de fora.
+    def folha(c): return 1 if re.search(r'_-_\d', c[0]) or re.search(r' - \d', c[1]) else 0
+    cs.sort(key=lambda c: (folha(c), 0 if 'ordenamento' in (c[0] + ' ' + c[1]).lower() else 1, c[0].lower()))
     return cs   # copiam-se todas; o servico.json leva as 10 primeiras, como o worker sempre fez
 
 

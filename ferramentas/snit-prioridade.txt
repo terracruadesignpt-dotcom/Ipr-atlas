@@ -1,7 +1,7 @@
 # Câmaras que já usam o IPR Atlas: plantas do PDM primeiro (Nuno, 25/11/2026). Um DICO por linha.
 # Acrescentar aqui cada câmara nova; o fluxo dados-snit-pdm-prioridade corre sozinho quando este ficheiro muda.
 0115  # Ovar (organização Município de Ovar)
-0202  # Almodôvar (organização Município de Almodôvar)
+0202  # Almodôvar (organização Município de Almodôvar; propriedades do perfil imobiliário)
 1206  # Crato (Junta de Freguesia de Aldeia da Mata)
 1802  # Carregal do Sal (organização Município de Carregal do Sal)
 1814  # Santa Comba Dão (Fonte do Soito, Junta de São Joaninho)
@@ -9,3 +9,13 @@
 0107  # Espinho (já copiada a 23/11; fica para as actualizações)
 1401  # Abrantes (Fórum Condomínios de Aldeia, Sardoal, 9/12/2026)
 1417  # Sardoal (Fórum Condomínios de Aldeia, 9/12/2026)
+# Concelhos com propriedades do perfil imobiliário (Nuno, 28/11/2026). «!» no fim do DICO: refazer mesmo que já esteja feita
+# (servico.json vazio ou sem a Planta de Condicionantes nas 10 primeiras). Tirar o «!» depois de a cópia correr.
+0211!  # Odemira (11 imóveis e 3 anúncios; servico.json só com folhas de ordenamento)
+0209   # Mértola (Vascão)
+1509   # Santiago do Cacém
+0813   # Silves
+0205!  # Beja (servico.json vazio: plantas sem «ordenamento» nem «condicionante» no nome)
+0212   # Ourique
+0808   # Loulé
+0809   # Monchique
