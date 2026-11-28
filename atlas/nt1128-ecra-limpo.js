@@ -32,7 +32,9 @@
 
   var tablet = (W.matchMedia && W.matchMedia("(pointer:coarse)").matches && Math.max(screen.width, screen.height) >= 900) ||
     /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
-    (("ontouchstart" in W || navigator.maxTouchPoints > 0) && Math.min(screen.width, screen.height) >= 700);
+    (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent));
+  // 29/11: um computador com ecrã táctil (Linux/Windows, rato e toque) não é tablet: conta só o ponteiro grosso, o iPad e o
+  // tablet Android. Antes bastava haver toque e o computador do Nuno ficava com o arranjo do tablet.
   function ligado() { return tablet || H.classList.contains("ipr-imob"); }
   function marcar() { H.classList.toggle("ipr-arr", ligado()); }
   marcar(); setTimeout(marcar, 1500); setTimeout(marcar, 5000);
