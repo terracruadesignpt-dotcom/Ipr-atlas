@@ -19,6 +19,15 @@
  *     Ao escolher uma freguesia, o campo do concelho ao lado enche-se sozinho se estiver vazio.
  * 11. (20h34) «Ir» também no NIC, no conversor NIC ⇄ artigo e nos campos do artigo: os botões «Localizar», «Converter» e
  *     «Localizar no mapa» passam a «Ir», verdes como o da pesquisa, e Enter em qualquer desses campos carrega no «Ir».
+ * 12. (20h40) ERRO GRAVE da ficha: terreno dentro da REN dado como «fora da REN». Causa: o mapa mostra a REN a partir da
+ *     nossa cópia (PMTiles da DGT, dgt-proprio.js), mas o cálculo da ficha (IPRDiag em app.js, nt1111-ficha-niveis,
+ *     pergunte-atlas, intervencao) pedia os mosaicos directamente à OGC API da DGT, que desde as regras de 27/11 recusa
+ *     ou corta pedidos. O pedido falhava, o valor ficava vazio (null) e a ficha escrevia «—» com a frase «fora da REN»:
+ *     falta de dados lida como ausência de restrição. Duas correcções:
+ *     a) todos os pedidos de mosaicos da OGC API da DGT feitos com fetch passam pela mesma cadeia do mapa: PMTiles nossa
+ *        (as mesmas colecções do dgt-proprio.js), depois o depósito R2, depois o Worker, e só no fim a DGT;
+ *     b) qualquer cartão de condicionante sem valor («—») deixa de dizer «fora da REN/RAN/Rede Natura» e passa a dizer
+ *        «sem dados agora: não confirma que esteja fora».
  *  8. (20h23) Botão «Actualizar» (↻) na barra de topo, no site e na app instalada, que não tem o recarregar do navegador.
  *  7. No telemóvel, à entrada (uma vez por visita): o Atlas está optimizado para computador e tablet; «Continuar» ou «Instalar a app».
  * Desliga-se com ?procura=0. Terracrua Design. */
@@ -503,6 +512,62 @@
     var b = botaoDe(i); if (!b) return;
     e.preventDefault(); e.stopPropagation(); b.click();
   }, true);
+
+  // ───────── 12. condicionantes: os mesmos dados do mapa, e nunca «fora» sem dados ─────────
+  var PMT_COL = { srup_ren_areal: 1, srup_ren_linear: 1, srup_ran: 1, srup_albufeiras: 1, srup_rede_eletrica: 1, srup_zec: 1, srup_zpe: 1,
+    srup_areas_protegidas: 1, srup_aquiferos: 1, srup_defesa_militar_zonas: 1, srup_aeronautica: 1, linhas_agua: 1, crus: 1, cos2023v1: 1,
+    sgifr_linhas: 1, srup_rede_viaria: 1, srup_rede_ferroviaria: 1, srup_marcos_geod: 1, srup_arvores_point: 1, srup_defesa_militar: 1 };
+  var PMT_BASE = "https://camadas.terracruadesign.pt/pmtiles/dgt/", DEP = "https://camadas.terracruadesign.pt/mvt/", WK = "https://terracruadesign.pt/ipr-mvt/";
+  var pmtLib = null, pmtArq = {};
+  function libPmt() {
+    if (W.pmtiles && W.pmtiles.PMTiles) return Promise.resolve(W.pmtiles);
+    if (pmtLib) return pmtLib;
+    pmtLib = new Promise(function (ok, mal) {
+      var sc = D.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/dist/pmtiles.js";
+      sc.onload = function () { W.pmtiles ? ok(W.pmtiles) : mal(new Error("pmtiles")); }; sc.onerror = mal; D.head.appendChild(sc);
+    });
+    return pmtLib;
+  }
+  function doPmt(col, z, x, y) {
+    return libPmt().then(function (P) {
+      var a = pmtArq[col] || (pmtArq[col] = new P.PMTiles(PMT_BASE + col + ".pmtiles"));
+      return a.getHeader().then(function (h) {
+        if (z > h.maxZoom || z < h.minZoom) throw new Error("zoom fora da PMTiles");
+        return a.getZxy(z, x, y).then(function (t) { return t && t.data ? t.data : new ArrayBuffer(0); }); // sem mosaico = sem elementos
+      });
+    });
+  }
+  function bin(u) { return fetchOrig(u, { credentials: "omit" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); }
+  function respostaBin(buf) { return new Response(buf, { status: 200, headers: { "Content-Type": "application/vnd.mapbox-vector-tile" } }); }
+  var RE_OGC = /^https:\/\/ogcapi\.dgterritorio\.gov\.pt\/collections\/([a-z0-9_]+)\/tiles\/WebMercatorQuad\/(\d+)\/(\d+)\/(\d+)\?f=mvt/;
+  var fetchAntes = W.fetch;
+  W.__iprMvtEstado = { pmt: 0, deposito: 0, worker: 0, dgt: 0, falhas: 0 };
+  if (fetchAntes) W.fetch = function (u, o) {
+    var url = typeof u === "string" ? u : (u && u.url) || "", m = url.match(RE_OGC);
+    if (!m) return fetchAntes.apply(this, arguments);
+    var col = m[1], z = +m[2], y = +m[3], x = +m[4], E = W.__iprMvtEstado, self = this, args = arguments; // OGC: z/linha/coluna
+    var p = PMT_COL[col] ? doPmt(col, z, x, y).then(function (d) { E.pmt++; return d; }) : Promise.reject(new Error("sem PMTiles"));
+    return p
+      .catch(function () { return bin(DEP + col + "/" + z + "/" + x + "/" + y + ".pbf").then(function (d) { E.deposito++; return d; }); })
+      .catch(function () { return bin(WK + col + "/" + z + "/" + x + "/" + y).then(function (d) { E.worker++; return d; }); })
+      .then(respostaBin)
+      .catch(function () { return fetchAntes.apply(self, args).then(function (r) { if (r.ok) E.dgt++; else E.falhas++; return r; }); });
+  };
+  var SEM = /^\s*fora d[ao]s?\s+(REN|RAN|Rede Natura|dom[ií]nio h[ií]drico)/i, SEM_EN = /^\s*(outside|not in)\s+(the\s+)?(REN|RAN|Natura)/i;
+  function corrigirFichas() {
+    [].forEach.call(D.querySelectorAll("div,li,section,article"), function (el) {
+      if (el.children.length > 8 || el.__iprSemDados) return;
+      var t = el.textContent || ""; if (t.length > 160 || t.indexOf("—") < 0) return;
+      var alvo = [].filter.call(el.querySelectorAll("*"), function (k) { return !k.children.length && (SEM.test(k.textContent) || SEM_EN.test(k.textContent)); })[0];
+      if (!alvo) return;
+      var temValor = [].some.call(el.querySelectorAll("*"), function (k) { return !k.children.length && /\d\s*%/.test(k.textContent); });
+      if (temValor) return;
+      el.__iprSemDados = 1;
+      alvo.textContent = EN() ? "no data right now: this does not confirm it is outside" : "sem dados agora: não confirma que esteja fora";
+      alvo.style.color = "#f2b134";
+    });
+  }
+  new MutationObserver(function () { clearTimeout(corrigirFichas.t); corrigirFichas.t = setTimeout(corrigirFichas, 120); }).observe(D.documentElement, { childList: true, subtree: true });
 
   // ───────── 8. botão «Actualizar» ─────────
   function refrescar() {

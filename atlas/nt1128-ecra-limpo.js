@@ -21,6 +21,8 @@
  *  6. (20h38) Perfil imobiliário: tudo o que a pessoa vai vendo fica no mapa. Cada parcela do cadastro escolhida e cada
  *     polígono desenhado passa sozinho para «Os meus locais» (os locais do Atlas, guardados na conta e sempre no mapa),
  *     com o nome «art. 40 · sec. R» ou o NIC quando vem do cadastro. Os imóveis já aparecem pelo nt1128-imobiliario.js.
+ *  7. (20h42, «olha aqui o grafismo») No painel da direita ainda havia caixas brancas: lista de camadas da ficha, tabela da
+ *     ficha, caixa da política de privacidade. Qualquer caixa clara dentro do painel passa ao mesmo escuro, com texto claro.
  * Só CSS e posição; não apaga nada. Desligar: ?arrumo=0. Terracrua Design. */
 (function () {
   "use strict";
@@ -75,6 +77,9 @@
     A + "#ipe-corpo .ipe-lbl," + A + "#ipe-corpo label," + A + "#ipe-corpo .ipe-small," + A + "#ipe-corpo .ipe-p{color:" + MU + "!important;opacity:1!important}" +
     A + "#ipe-corpo [class*=drop]," + A + "#ipe-corpo .ipe-zona{border-color:" + L + "!important;background:rgba(255,255,255,.02)!important}" +
     A + "#ipe-corpo .ipe-sum," + A + "#ipe-corpo .ipe-tot," + A + "#ipe-corpo [class*=area]{background:" + F2 + "!important;color:" + TX + "!important;border-color:" + L + "!important}" +
+    A + ".ipr-escuro{background-color:" + F2 + "!important;background-image:none!important;color:" + TX + "!important;border-color:" + L + "!important;box-shadow:none!important}" +
+    A + ".ipr-escuro *:not(input):not(button):not(svg):not(path){color:inherit}" +
+    A + ".ipr-escuro button:not(.ipe-b--ac):not(.ipr-ir){background:" + F + "!important;color:" + TX + "!important;border:1px solid " + L + "!important}" +
     /* 3. legenda */
     A + "#ipr-lgd{width:auto!important;max-width:230px!important;min-width:0!important;background:rgba(32,35,25,.92)!important;color:" + TX + "!important;border:1px solid " + L + "!important;border-radius:10px!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;padding:6px 8px!important;font-size:12px!important}" +
     A + "#ipr-lgd *{color:inherit!important;border-color:" + L + "!important;font-size:12px!important}" +
@@ -228,8 +233,22 @@
   }
   setInterval(guardarVistos, 2500);
 
+  // ───────── caixas claras no painel da direita passam a escuro ─────────
+  function claro(c) {
+    var m = String(c || "").match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); if (!m) return false;
+    if (m[4] !== undefined && +m[4] < 0.5) return false;
+    return (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) > 200;
+  }
+  function escurecer() {
+    if (!H.classList.contains("ipr-arr")) return;
+    var raiz = D.getElementById("ipe-dir"); if (!raiz) return;
+    [].forEach.call(raiz.querySelectorAll("div,section,article,table,label,li,details,form,fieldset"), function (el) {
+      if (el.classList.contains("ipr-escuro")) return;
+      try { if (claro(getComputedStyle(el).backgroundColor)) el.classList.add("ipr-escuro"); } catch (e) {}
+    });
+  }
   var tmo = 0;
-  function tudo() { clearTimeout(tmo); tmo = setTimeout(function () { marcar(); arrumarBarra(); separadoresVazios(); imob(); legenda(); }, 150); }
+  function tudo() { clearTimeout(tmo); tmo = setTimeout(function () { marcar(); arrumarBarra(); separadoresVazios(); imob(); legenda(); escurecer(); }, 150); }
   W.addEventListener("resize", tudo); W.addEventListener("orientationchange", tudo);
   new MutationObserver(tudo).observe(D.body || H, { childList: true, subtree: true });
   new MutationObserver(tudo).observe(H, { attributes: true, attributeFilter: ["class"] });
