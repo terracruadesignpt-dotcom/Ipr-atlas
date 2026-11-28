@@ -54,6 +54,20 @@
     A + "#ipe-corpo .ipr-sep-b{border:1px solid " + L + "!important;background:rgba(255,255,255,.025)!important}" +
     A + "#ipe-corpo .ipr-sep-b button," + A + "#ipe-corpo .ipr-sep-b a.bt{border:1px solid " + L + "!important;background:rgba(255,255,255,.03)!important}" +
     A + "#ipe-corpo .ipe-h{border:0!important;color:" + MU + "!important}" +
+    /* 2b. (20h23, fotografia do iPad) formulário do «Começar» com caixas brancas, grelha de linhas brancas e texto apagado:
+       o painel passou a escuro mas os campos ficaram com as cores do tema claro. Tudo no mesmo escuro, texto legível. */
+    A + "#ipe-corpo .ipe-in," + A + "#ipe-corpo input[type=text]," + A + "#ipe-corpo input[type=email]," + A + "#ipe-corpo input[type=tel]," + A + "#ipe-corpo input[type=number]," + A + "#ipe-corpo select," + A + "#ipe-corpo textarea{background:#15180f!important;color:" + TX + "!important;border:1px solid " + L + "!important;border-radius:8px!important;box-shadow:none!important}" +
+    A + "#ipe-corpo .ipe-in::placeholder," + A + "#ipe-corpo input::placeholder," + A + "#ipe-corpo textarea::placeholder{color:#7d8270!important;opacity:1!important}" +
+    A + "#ipe-corpo .ipe-met{gap:6px!important;border:0!important;background:none!important}" +
+    A + "#ipe-corpo .ipe-mb{background:" + F2 + "!important;color:" + TX + "!important;border:1px solid " + L + "!important;border-radius:9px!important;box-shadow:none!important;opacity:1!important}" +
+    A + "#ipe-corpo .ipe-mb span{color:" + TX + "!important;opacity:1!important}" +
+    A + "#ipe-corpo .ipe-mb[aria-pressed=true]{border-color:" + AC + "!important;background:rgba(181,211,52,.12)!important}" +
+    A + "#ipe-corpo .ipe-mb[aria-pressed=true] span," + A + "#ipe-corpo .ipe-mb[aria-pressed=true] svg{color:" + AC + "!important}" +
+    A + "#ipe-corpo .ipe-b:not(.ipe-b--ac){background:" + F2 + "!important;color:" + TX + "!important;border:1px solid " + L + "!important;box-shadow:none!important}" +
+    A + "#ipe-corpo .ipe-b--ac{background:" + AC + "!important;color:" + F + "!important;border:0!important}" +
+    A + "#ipe-corpo .ipe-lbl," + A + "#ipe-corpo label," + A + "#ipe-corpo .ipe-small," + A + "#ipe-corpo .ipe-p{color:" + MU + "!important;opacity:1!important}" +
+    A + "#ipe-corpo [class*=drop]," + A + "#ipe-corpo .ipe-zona{border-color:" + L + "!important;background:rgba(255,255,255,.02)!important}" +
+    A + "#ipe-corpo .ipe-sum," + A + "#ipe-corpo .ipe-tot," + A + "#ipe-corpo [class*=area]{background:" + F2 + "!important;color:" + TX + "!important;border-color:" + L + "!important}" +
     /* 3. legenda */
     A + "#ipr-lgd{width:auto!important;max-width:230px!important;min-width:0!important;background:rgba(32,35,25,.92)!important;color:" + TX + "!important;border:1px solid " + L + "!important;border-radius:10px!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;padding:6px 8px!important;font-size:12px!important}" +
     A + "#ipr-lgd *{color:inherit!important;border-color:" + L + "!important;font-size:12px!important}" +
