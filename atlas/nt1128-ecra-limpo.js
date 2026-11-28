@@ -26,7 +26,8 @@
   W.__iprArrumo1128 = 1;
 
   var tablet = (W.matchMedia && W.matchMedia("(pointer:coarse)").matches && Math.max(screen.width, screen.height) >= 900) ||
-    /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
+    (("ontouchstart" in W || navigator.maxTouchPoints > 0) && Math.min(screen.width, screen.height) >= 700);
   function ligado() { return tablet || H.classList.contains("ipr-imob"); }
   function marcar() { H.classList.toggle("ipr-arr", ligado()); }
   marcar(); setTimeout(marcar, 1500); setTimeout(marcar, 5000);
@@ -78,7 +79,12 @@
     A + ".ipr-lgd-x{max-height:34vh!important;resize:none!important;overflow:auto!important;background:rgba(32,35,25,.94)!important;color:" + TX + "!important;max-width:240px!important;width:auto!important;height:auto!important;min-height:0!important}" +
     A + ".ipr-lgd-x *{color:inherit!important;background-color:transparent!important}" +
     "html.ipr-lgd-fechada .ipr-lgd-x,html.ipr-lgd-fechada #ipr-lgd{display:none!important}" +
-    ".ipr-lgd-fx{position:absolute;top:4px;right:4px;z-index:3;width:24px;height:24px;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:#e9eadf;font:16px/24px system-ui,sans-serif;text-align:center;padding:0;cursor:pointer}" +
+    /* 20h31: o «×» era pequeno e não respondia no iPad. Agora é um botão redondo de 40 px fora da caixa, no canto de cima,
+       que fecha ao primeiro toque (pointerdown), antes de a caixa o apanhar para encolher. A legenda fica escura sempre. */
+    "html body .ipr-lgd-x.ipr-lgd-x{overflow:visible!important;background:rgba(32,35,25,.95)!important;color:" + TX + "!important;border:1px solid " + L + "!important;max-width:240px!important;width:auto!important}" +
+    "html body .ipr-lgd-x.ipr-lgd-x *:not(.ipr-lgd-fx){color:inherit!important;background-color:transparent!important}" +
+    "html body .ipr-lgd-x .ipr-lgd-c{max-height:32vh;overflow:auto}" +
+    ".ipr-lgd-fx.ipr-lgd-fx{position:absolute!important;top:-16px!important;right:-16px!important;z-index:20!important;width:40px!important;height:40px!important;border:2px solid #202319!important;border-radius:50%!important;background:" + AC + "!important;color:#202319!important;font:700 22px/36px system-ui,sans-serif!important;text-align:center;padding:0!important;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 8px rgba(0,0,0,.4)!important}" +
     "#ipr-lgd-ab{position:fixed;left:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9989;display:none;border:1px solid " + L + ";border-radius:16px;background:" + F + ";color:" + TX + ";font:600 12px/1 system-ui,sans-serif;padding:7px 11px;cursor:pointer}" +
     "html.ipr-lgd-fechada #ipr-lgd-ab{display:inline-block}" +
     /* 4. camadas à esquerda */
@@ -175,7 +181,8 @@
     if (!b.querySelector(".ipr-lgd-fx")) {
       var x = D.createElement("button"); x.type = "button"; x.className = "ipr-lgd-fx"; x.textContent = "×";
       x.setAttribute("aria-label", en() ? "Close the legend" : "Fechar a legenda"); x.title = x.getAttribute("aria-label");
-      x.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); H.classList.add("ipr-lgd-fechada"); try { sessionStorage.setItem("ipr_lgd_fechada", "1"); } catch (z) {} });
+      var fechar = function (e) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); H.classList.add("ipr-lgd-fechada"); try { sessionStorage.setItem("ipr_lgd_fechada", "1"); } catch (z) {} };
+      ["pointerdown", "touchstart", "mousedown", "click"].forEach(function (ev) { x.addEventListener(ev, fechar, { capture: true, passive: false }); });
       b.appendChild(x);
     }
     if (!D.getElementById("ipr-lgd-ab")) {
