@@ -11,11 +11,11 @@
 1417  # Sardoal (Fórum Condomínios de Aldeia, 9/12/2026)
 # Concelhos com propriedades do perfil imobiliário (Nuno, 28/11/2026). «!» no fim do DICO: refazer mesmo que já esteja feita
 # (servico.json vazio ou sem a Planta de Condicionantes nas 10 primeiras). Tirar o «!» depois de a cópia correr.
-0211!  # Odemira (11 imóveis e 3 anúncios; servico.json só com folhas de ordenamento)
+0211   # Odemira (11 imóveis e 3 anúncios; refeita a 28/11: plantas gerais à frente das 28 folhas)
 0209   # Mértola (Vascão)
 1509   # Santiago do Cacém
 0813   # Silves
-0205!  # Beja (servico.json vazio: plantas sem «ordenamento» nem «condicionante» no nome)
+0205   # Beja: o serviço do SNIT (SDISNITWMSPDM1_0205_2660_3) só publica «Limite do IGT»; não há plantas para copiar (28/11)
 0212   # Ourique
 0808   # Loulé
 0809   # Monchique
