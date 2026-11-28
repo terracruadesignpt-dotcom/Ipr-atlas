@@ -49,7 +49,15 @@
 
   // ───────── bases NIC por freguesia e secção ─────────
   var IDX = null, idxN = -1;
-  function bases() { return W.TCD_NIC_BASES || {}; }
+  // Bases confirmadas aqui, enquanto não entram no tcd_nic_bases do servidor (só se juntam se faltarem lá).
+  var BASES_EXTRA = {
+    "021107|R": 1467147 // 28/11/2026: Ficha de Prédio DGT 204600/2026 (Tamar), São Martinho das Amoreiras, R prédio 40 = AAA001467187, 2016 m²
+  };
+  function bases() {
+    var B = W.TCD_NIC_BASES = W.TCD_NIC_BASES || {};
+    Object.keys(BASES_EXTRA).forEach(function (k) { if (typeof B[k] !== "number") B[k] = BASES_EXTRA[k]; });
+    return B;
+  }
   (function () {
     if (Object.keys(bases()).length) return;
     try {
