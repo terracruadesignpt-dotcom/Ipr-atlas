@@ -18,6 +18,9 @@
  *     separadores «Começar · O meu Atlas · Procurar terra». Em Começar fica «Encomendar» (ficha, planta, leitura, Base) e
  *     saem os Simuladores e «A sua terra»; «Procurar terra» abre o «Encontrar a minha terra» de sempre.
  *     Os imóveis com os PDFs para enviar a interessados vivem em «O meu Atlas» (nt1128-imobiliario.js, m112802).
+ *  6. (20h38) Perfil imobiliário: tudo o que a pessoa vai vendo fica no mapa. Cada parcela do cadastro escolhida e cada
+ *     polígono desenhado passa sozinho para «Os meus locais» (os locais do Atlas, guardados na conta e sempre no mapa),
+ *     com o nome «art. 40 · sec. R» ou o NIC quando vem do cadastro. Os imóveis já aparecem pelo nt1128-imobiliario.js.
  * Só CSS e posição; não apaga nada. Desligar: ?arrumo=0. Terracrua Design. */
 (function () {
   "use strict";
@@ -191,6 +194,40 @@
       D.body.appendChild(a);
     }
   }
+  // ───────── perfil imobiliário: o que se vê fica nos locais ─────────
+  var VISTOS = {};
+  try { VISTOS = JSON.parse(localStorage.getItem("ipr_imob_vistos") || "{}") || {}; } catch (e) { VISTOS = {}; }
+  function desenho() {
+    var m = W.__ipe && W.__ipe.mapa, cs = (m && m._controls) || [];
+    for (var i = 0; i < cs.length; i++) if (cs[i] && typeof cs[i].getAll === "function") return cs[i];
+    return null;
+  }
+  function chave(g) { var t = JSON.stringify(g.coordinates), h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return g.type + ":" + h; }
+  function nomeDe(f) {
+    var p = f.properties || {}, ref = p.ref || p.nic || "";
+    if (/^[A-Z]{3}\d{9}$/.test(ref)) {
+      var r = W.__iprArtigoDe ? W.__iprArtigoDe(ref, p.dicofre) : null;
+      return r ? "art. " + r.artigo + " · sec. " + r.seccao : ref;
+    }
+    return "";
+  }
+  function guardarVistos() {
+    if (!H.classList.contains("ipr-imob")) return;
+    var d = desenho(), L = W.__ipe && W.__ipe.locais; if (!d || !L || typeof L.juntar !== "function") return;
+    var fs; try { fs = d.getAll().features || []; } catch (e) { return; }
+    var novos = 0;
+    fs.forEach(function (f) {
+      var g = f && f.geometry; if (!g || (g.type !== "Polygon" && g.type !== "MultiPolygon")) return;
+      var k = chave(g); if (VISTOS[k]) return;
+      var c = g.type === "Polygon" ? g.coordinates : g.coordinates[0];
+      if (!c || !c[0] || c[0].length < 4) return;
+      VISTOS[k] = Date.now(); novos++;
+      try { L.juntar("area", c, nomeDe(f) || undefined); } catch (e) {}
+    });
+    if (novos) try { localStorage.setItem("ipr_imob_vistos", JSON.stringify(VISTOS)); } catch (e) {}
+  }
+  setInterval(guardarVistos, 2500);
+
   var tmo = 0;
   function tudo() { clearTimeout(tmo); tmo = setTimeout(function () { marcar(); arrumarBarra(); separadoresVazios(); imob(); legenda(); }, 150); }
   W.addEventListener("resize", tudo); W.addEventListener("orientationchange", tudo);

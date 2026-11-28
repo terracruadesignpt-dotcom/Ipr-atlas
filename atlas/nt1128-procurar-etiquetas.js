@@ -84,6 +84,8 @@
     return { artigo: n - L[m].b, seccao: L[m].sec, certo: m < L.length - 1 };
   }
 
+  W.__iprArtigoDe = artigoDe;
+
   // ───────── 1. etiquetas no cadastro ─────────
   var ETQ_S = "iprv-cad-etq-src", ETQ_L = "iprv-cad-etq";
   function cadVisivel(m) {
