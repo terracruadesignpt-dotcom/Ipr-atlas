@@ -11,6 +11,7 @@
  *  5. Nunca sair do Atlas: ficheiros, documentos, páginas de fora e outras páginas do site abrem noutra janela.
  *     O «Entrar» (/conta/) fica na mesma janela, porque volta ao Atlas.
  *  6. «Instalar app» em todas as versões do Atlas (Explorer, completo, versões de fora), escondido dentro da app instalada.
+ *  8. (20h23) Botão «Actualizar» (↻) na barra de topo, no site e na app instalada, que não tem o recarregar do navegador.
  *  7. No telemóvel, à entrada (uma vez por visita): o Atlas está optimizado para computador e tablet; «Continuar» ou «Instalar a app».
  * Desliga-se com ?procura=0. Terracrua Design. */
 (function () {
@@ -321,6 +322,24 @@
   }
   W.addEventListener("appinstalled", function () { var b = D.getElementById("ipr-app-flut"); if (b) b.remove(); });
   setTimeout(botaoApp, 2500); setInterval(botaoApp, 5000);
+
+  // ───────── 8. botão «Actualizar» ─────────
+  function refrescar() {
+    if (D.getElementById("ipr-refresh")) return;
+    var tr = D.querySelector(".ipe-top .ipe-tr") || D.querySelector(".ipr-exd-ui header, #ipr-exd-topo, .ipr-tx");
+    var b = D.createElement("button"); b.type = "button"; b.id = "ipr-refresh";
+    b.title = EN() ? "Refresh" : "Actualizar"; b.setAttribute("aria-label", b.title);
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+    b.addEventListener("click", function () { b.disabled = true; b.style.opacity = ".5"; location.reload(); });
+    if (tr) {
+      b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e9eadf;cursor:pointer;flex:0 0 auto;padding:0";
+      tr.insertBefore(b, tr.firstChild);
+    } else {
+      b.style.cssText = "position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9991;width:36px;height:36px;border-radius:10px;border:1px solid #3f4630;background:#202319;color:#e9eadf;cursor:pointer;padding:0";
+      D.body.appendChild(b);
+    }
+  }
+  (function esperar(n) { if (D.querySelector(".ipe-top .ipe-tr") || n > 10) { refrescar(); return; } setTimeout(function () { esperar(n + 1); }, 800); })(0);
 
   // ───────── 7. aviso no telemóvel, à entrada ─────────
   (function avisoTelemovel() {
