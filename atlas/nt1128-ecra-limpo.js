@@ -38,6 +38,9 @@
     A + "#tb-bar{background:" + F2 + "!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid " + L + "!important;box-shadow:none!important;" +
       "min-height:34px!important;height:34px!important;padding:2px 6px!important;border-radius:10px!important;flex-wrap:nowrap!important;gap:2px!important;min-width:0!important;max-width:none!important;overflow:hidden}" +
     A + "#tb-bar .ipr-bt-l{display:none!important}" +
+    "html.ipr-arr body #tb-bar#tb-bar{background:" + F2 + "!important;background-image:none!important;filter:none!important;color:" + TX + "!important}" +
+    "html.ipr-arr body #tb-bar#tb-bar>div,html.ipr-arr body #tb-bar#tb-bar .tb-sc,html.ipr-arr body #tb-bar#tb-bar [class*=grp],html.ipr-arr body #tb-bar#tb-bar [class*=pill]{background:none!important;box-shadow:none!important;border-color:transparent!important}" +
+    "html.ipr-arr body #tb-bar#tb-bar *{color:" + TX + "}" +
     A + "#tb-bar button{height:28px!important;min-height:0!important;padding:0 10px!important;font-size:12.5px!important;color:" + TX + "!important;background:none!important;border:0!important;box-shadow:none!important;white-space:nowrap}" +
     A + "#tb-bar button[aria-pressed=true]," + A + "#tb-bar button.on," + A + "#tb-bar button[aria-selected=true]{background:" + AC + "!important;color:" + F + "!important;border-radius:7px!important}" +
     A + "#tb-bar #ipr-ml{background:none!important;box-shadow:none!important;border:0!important;margin:0 0 0 4px!important;padding:0!important;position:static!important;transform:none!important;display:inline-flex!important}" +
@@ -116,10 +119,16 @@
       tb.style.setProperty("left", Math.round(esq + 8 + (livre - w) / 2) + "px", "important");
       tb.style.setProperty("top", Math.round(T.top + (T.height - 34) / 2) + "px", "important");
       tb.style.setProperty("right", "auto", "important");
-    } else { // não cabe: faixa fina colada ao topo, à esquerda do painel
-      tb.style.setProperty("left", Math.round(T.left + 8) + "px", "important");
-      tb.style.setProperty("top", Math.round(T.bottom + 4) + "px", "important");
+    } else { // não cabe: faixa fina por baixo do topo, no meio do mapa livre (entre o painel das camadas e o da direita)
+      var pe = D.getElementById("ipe-esq"), pd = D.getElementById("ipe-dir");
+      var x0 = pe && caixaVisivel(pe) && r(pe).right < W.innerWidth / 2 ? r(pe).right : T.left;
+      var x1 = pd && caixaVisivel(pd) && r(pd).left > W.innerWidth / 2 ? r(pd).left : T.right;
+      var esp = x1 - x0 - 16;
+      tb.style.setProperty("max-width", Math.max(200, esp) + "px", "important");
+      tb.style.setProperty("left", Math.round(x0 + 8 + Math.max(0, (esp - Math.min(w, esp)) / 2)) + "px", "important");
+      tb.style.setProperty("top", Math.round(T.bottom + 6) + "px", "important");
       tb.style.setProperty("right", "auto", "important");
+      tb.style.setProperty("overflow-x", "auto", "important");
     }
   }
   function separadoresVazios() {
