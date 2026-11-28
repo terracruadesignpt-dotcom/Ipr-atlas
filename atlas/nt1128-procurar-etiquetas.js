@@ -11,6 +11,9 @@
  *  5. Nunca sair do Atlas: ficheiros, documentos, páginas de fora e outras páginas do site abrem noutra janela.
  *     O «Entrar» (/conta/) fica na mesma janela, porque volta ao Atlas.
  *  6. «Instalar app» em todas as versões do Atlas (Explorer, completo, versões de fora), escondido dentro da app instalada.
+ *  9. (20h24) Encomenda «Artigo matricial ou caderneta»: em vez de um campo para tudo, cinco campos separados
+ *     (Concelho, Freguesia, Artigo, Secção, NIC) e «Localizar no mapa». Os dois campos antigos (#ipe-local, #ipe-artigo)
+ *     continuam no formulário, escondidos, e são preenchidos a partir dos novos, para a encomenda seguir igual.
  *  8. (20h23) Botão «Actualizar» (↻) na barra de topo, no site e na app instalada, que não tem o recarregar do navegador.
  *  7. No telemóvel, à entrada (uma vez por visita): o Atlas está optimizado para computador e tablet; «Continuar» ou «Instalar a app».
  * Desliga-se com ?procura=0. Terracrua Design. */
@@ -162,6 +165,7 @@
     }
     var vis = freguesiasNoEcra();
     cands.sort(function (x, y) { return (vis[y.dic] || 0) - (vis[x.dic] || 0); });
+    if (cands.some(function (c) { return vis[c.dic]; })) cands = cands.filter(function (c) { return vis[c.dic]; }); // a freguesia no ecrã manda
     if (a.resto && /^\d{6}$/.test(a.resto)) cands = cands.filter(function (c) { return c.dic === a.resto; });
     cands = cands.slice(0, 8);
     aviso(EN() ? "Looking for article " + a.art + ", section " + esc(a.sec) + "…" : "A procurar o artigo " + a.art + ", secção " + esc(a.sec) + "…", 0);
@@ -322,6 +326,62 @@
   }
   W.addEventListener("appinstalled", function () { var b = D.getElementById("ipr-app-flut"); if (b) b.remove(); });
   setTimeout(botaoApp, 2500); setInterval(botaoApp, 5000);
+
+  // ───────── 9. artigo, secção, freguesia, concelho e NIC em campos separados ─────────
+  function camposArtigo() {
+    var mp = D.querySelector('.ipe-mp[data-mp="artigo"]'), loc = D.getElementById("ipe-local"), art = D.getElementById("ipe-artigo");
+    if (!mp || !loc || !art || D.getElementById("ipr-art5")) return;
+    var box = D.createElement("div"); box.id = "ipr-art5";
+    box.innerHTML = '<style>#ipr-art5{display:grid;grid-template-columns:1fr 1fr;gap:8px 8px;margin:0 0 10px}#ipr-art5 label{display:flex;flex-direction:column;gap:3px;font-size:12px;margin:0}#ipr-art5 .w{grid-column:1/-1}#ipr-art5 .ac{grid-column:1/-1;display:flex;gap:8px;align-items:center}#ipr-art5 small{grid-column:1/-1}</style>' +
+      '<label>' + (EN() ? "Municipality *" : "Concelho *") + '<input class="ipe-in" data-k="conc" placeholder="' + (EN() ? "e.g. Odemira" : "Ex.: Odemira") + '" autocomplete="off"></label>' +
+      '<label>' + (EN() ? "Parish *" : "Freguesia *") + '<input class="ipe-in" data-k="freg" placeholder="' + (EN() ? "e.g. São Martinho das Amoreiras" : "Ex.: São Martinho das Amoreiras") + '" autocomplete="off"></label>' +
+      '<label>' + (EN() ? "Tax article" : "Artigo matricial") + '<input class="ipe-in" data-k="art" inputmode="numeric" placeholder="' + (EN() ? "e.g. 208" : "Ex.: 208") + '" autocomplete="off"></label>' +
+      '<label>' + (EN() ? "Section" : "Secção") + '<input class="ipe-in" data-k="sec" placeholder="' + (EN() ? "e.g. O" : "Ex.: O") + '" autocomplete="off" style="text-transform:uppercase"></label>' +
+      '<label class="w">NIC <span style="opacity:.7">' + (EN() ? "(optional, from the deed or the cadastre)" : "(opcional, da caderneta ou do cadastro)") + '</span><input class="ipe-in" data-k="nic" placeholder="AAA000745123" autocomplete="off" style="text-transform:uppercase"></label>' +
+      '<div class="ac"><button type="button" class="ipe-b ipe-b--s ipe-b--ac" data-ir>' + (EN() ? "Find on the map" : "Localizar no mapa") + '</button></div>' +
+      '<small class="ipe-small" data-msg aria-live="polite"></small>';
+    mp.insertBefore(box, mp.firstChild);
+    [loc, art].forEach(function (x) { x.style.display = "none"; var l = mp.querySelector('label[for="' + x.id + '"]'); if (l) l.style.display = "none"; });
+    function c(k) { return box.querySelector('[data-k="' + k + '"]'); }
+    function v(k) { return (c(k).value || "").trim(); }
+    function compor() {
+      loc.value = [v("conc"), v("freg")].filter(Boolean).join(", ");
+      var a = v("art") ? "artigo " + v("art") + (v("sec") ? ", secção " + v("sec").toUpperCase() : "") : "";
+      art.value = [a, v("nic") ? "NIC " + v("nic").toUpperCase().replace(/\s+/g, "") : ""].filter(Boolean).join(" · ");
+      ultimo = loc.value + "|" + art.value;
+      try { loc.dispatchEvent(new Event("input", { bubbles: true })); art.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+    }
+    var ultimo = "";
+    function lerAntigos() { // a caderneta (ajustes.js) escreve nos campos antigos: passa para os novos
+      var agora = loc.value + "|" + art.value; if (agora === ultimo) return; ultimo = agora;
+      var p = loc.value.split(","); if (loc.value && !v("conc") && !v("freg")) { c("conc").value = (p[0] || "").trim(); c("freg").value = p.slice(1).join(",").trim(); }
+      var m = art.value.match(/(\d{1,6})/), sc = art.value.match(/sec[çc][ãa]o\s*([A-Z0-9]{1,4})/i), nc = art.value.match(/AAA\s?\d{9}/i);
+      if (m && !v("art")) c("art").value = m[1]; if (sc && !v("sec")) c("sec").value = sc[1].toUpperCase(); if (nc && !v("nic")) c("nic").value = nc[0].toUpperCase().replace(/\s+/g, "");
+    }
+    lerAntigos(); setInterval(lerAntigos, 1200);
+    box.addEventListener("input", compor);
+    var msg = box.querySelector("[data-msg]");
+    box.querySelector("[data-ir]").addEventListener("click", function () {
+      compor();
+      var nic = v("nic").toUpperCase().replace(/\s+/g, "");
+      if (/^[A-Z]{3}\d{9}$/.test(nic)) { msg.textContent = ""; irNic(nic, null); return; }
+      var a = v("art") ? { art: +v("art").replace(/\D/g, ""), sec: v("sec").toUpperCase() } : null;
+      var onde = [v("freg"), v("conc")].filter(Boolean).join(", ");
+      if (!onde && !a) { msg.textContent = EN() ? "Fill in the parish and municipality, or the NIC." : "Preencha a freguesia e o concelho, ou o NIC."; return; }
+      msg.textContent = EN() ? "Looking…" : "A procurar…";
+      var m = mapa();
+      fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=pt&accept-language=pt&q=" + encodeURIComponent(onde || "Portugal"))
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          var x = r && r[0];
+          if (x && m) { var bb = x.boundingbox.map(Number); m.fitBounds([[bb[2], bb[0]], [bb[3], bb[1]]], { padding: 40, maxZoom: 15, duration: 800 }); }
+          if (!a || !a.sec) { msg.textContent = x ? (EN() ? "Parish on the map. Zoom in and pick the parcels." : "A freguesia está no mapa. Aproxime e escolha as parcelas.") : (EN() ? "Parish not found; check the name." : "Não encontrámos a freguesia; confirme o nome."); return; }
+          setTimeout(function () { msg.textContent = ""; procurarArtigo(a, null); }, x ? 2500 : 0);
+        })
+        .catch(function () { msg.textContent = EN() ? "Search did not respond. Try again." : "A pesquisa não respondeu. Tente de novo."; });
+    });
+  }
+  setTimeout(camposArtigo, 1500); setInterval(camposArtigo, 4000);
 
   // ───────── 8. botão «Actualizar» ─────────
   function refrescar() {
