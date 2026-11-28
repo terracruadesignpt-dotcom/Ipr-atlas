@@ -63,6 +63,12 @@
     A + "#ipe-cam input[type=checkbox]{margin:2px 0 0!important}" +
     A + "#ipe-cam details>summary," + A + "#ipe-cam .ipe-sbh{padding-left:0!important;margin-left:0!important}" +
     A + "#ipe-cam details>*:not(summary){margin-left:0!important;padding-left:0!important}" +
+    /* 4b. fotografia do Nuno (20h16): fundos «Ortofoto 2018 / Mapa / Relevo» em pílulas claras e linhas com recuos diferentes */
+    A + "#ipe-esq button:not(.ipe-sbh):not([aria-label*=nfo]):not(:has(svg:only-child)){background:" + F2 + "!important;color:" + TX + "!important;border:1px solid " + L + "!important;box-shadow:none!important;border-radius:8px!important;font-weight:500!important}" +
+    A + "#ipe-esq button[aria-pressed=true]:not(.ipe-sbh)," + A + "#ipe-esq button.on:not(.ipe-sbh)," + A + "#ipe-esq button.sel:not(.ipe-sbh){border-color:" + AC + "!important;color:" + AC + "!important}" +
+    A + "#ipe-esq hr," + A + "#ipe-cam hr{border:0!important;height:1px!important;background:" + L + "!important;margin:10px 0!important}" +
+    A + "#ipe-cam [class*=grupo]," + A + "#ipe-cam fieldset{border-color:" + L + "!important}" +
+    A + "#ipe-cam details>summary{list-style-position:outside;margin-left:14px!important}" +
     /* 5. perfil imobiliário: sem comprar; Começar · O meu Atlas · Procurar terra */
     "html.ipr-imob #ipr-cp-b,html.ipr-imob .ipe-tr a[href*='carrinho'],html.ipr-imob .ipe-tr a[href*='cart'],html.ipr-imob .ipr-imob-x{display:none!important}" +
     "html.ipr-imob.ipr-arr #ipe-tabs .ipe-tab[data-tab=enc],html.ipr-imob #ipe-tabs .ipe-tab[data-tab=enc].ipe-tab{display:inline-flex!important;order:1!important}" +
