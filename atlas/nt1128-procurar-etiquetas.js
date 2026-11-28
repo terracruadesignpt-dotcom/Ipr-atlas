@@ -48,7 +48,7 @@
     var t = D.getElementById("ipr-nt1128-av");
     if (!t) {
       t = D.createElement("div"); t.id = "ipr-nt1128-av"; t.setAttribute("role", "status");
-      t.style.cssText = "position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:100000;max-width:min(92vw,460px);background:#202319;color:#e9eadf;border:1px solid #3f4630;border-radius:10px;padding:9px 13px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)";
+      t.style.cssText = "position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:100000;max-width:min(92vw,460px);background:#1B1C19;color:#F5F4EE;border:1px solid #383A33;border-radius:10px;padding:9px 13px;font:13px/1.45 Geist,Inter,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)";
       D.body.appendChild(t);
     }
     t.innerHTML = html; t.hidden = false; clearTimeout(tt);
@@ -137,7 +137,7 @@
         m.addLayer({ id: ETQ_L, type: "symbol", source: ETQ_S, minzoom: 15.5,
           layout: { "text-field": ["get", "t"], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 15.5, 10, 18, 13],
             "text-max-width": 8, "text-padding": 3, "symbol-placement": "point", "text-allow-overlap": false },
-          paint: { "text-color": "#fff6dc", "text-halo-color": "rgba(32,35,25,.92)", "text-halo-width": 1.6 } });
+          paint: { "text-color": "#F5F4EE", "text-halo-color": "rgba(13,17,11,.68)", "text-halo-width": 1.6 } });
       } else m.setLayoutProperty(ETQ_L, "visibility", "visible");
     } catch (e) {}
   }
@@ -203,7 +203,7 @@
       if (rs.length === 1) { var av = D.getElementById("ipr-nt1128-av"); if (av) av.hidden = true; irNic(rs[0].nic, form); return; }
       var t = aviso('<b>' + (EN() ? "Several parishes have article " : "Várias freguesias têm o artigo ") + a.art + (EN() ? ", section " : ", secção ") + esc(a.sec) + '</b>' +
         '<ul style="list-style:none;margin:6px 0 0;padding:0">' + rs.map(function (r, i) {
-          return '<li><button type="button" data-n="' + i + '" style="all:unset;cursor:pointer;display:block;padding:5px 0;border-top:1px solid #3f4630">' +
+          return '<li><button type="button" data-n="' + i + '" style="all:unset;cursor:pointer;display:block;padding:5px 0;border-top:1px solid #383A33">' +
             (vis[r.dic] ? "● " : "") + (EN() ? "Parish " : "Freguesia ") + esc(r.dic) + " · " + esc(r.nic) + " · " + String(r.ha).replace(".", ",") + " ha</button></li>";
         }).join("") + "</ul>", 0);
       t.onclick = function (e) { var b = e.target.closest("[data-n]"); if (!b) return; t.hidden = true; irNic(rs[+b.getAttribute("data-n")].nic, form); };
@@ -282,8 +282,8 @@
   }, true);
 
   var css = D.createElement("style");
-  css.textContent = ".ipr-ir{flex:none;border:0;border-radius:7px;background:#b5d334;color:#202319;font:600 13px/1 system-ui,sans-serif;padding:7px 11px;margin-left:4px;cursor:pointer;align-self:center}" +
-    ".ipr-ir:hover{filter:brightness(1.08)}.ipr-ir:focus-visible{outline:2px solid #e9eadf;outline-offset:2px}";
+  css.textContent = ".ipr-ir{flex:none;border:0;border-radius:999px;background:#94BE39;color:#0B0C0A;font:600 13px/1 Geist,Inter,system-ui,sans-serif;padding:7px 11px;margin-left:4px;cursor:pointer;align-self:center}" +
+    ".ipr-ir:hover{filter:brightness(1.08)}.ipr-ir:focus-visible{outline:2px solid #F5F4EE;outline-offset:2px}";
   D.head.appendChild(css);
   function botoes() {
     [].forEach.call(D.querySelectorAll("form"), function (f) {
@@ -341,7 +341,7 @@
     if (outro) { if (b) b.hidden = true; return; }
     if (!b) {
       b = D.createElement("button"); b.type = "button"; b.id = "ipr-app-flut";
-      b.style.cssText = "position:fixed;left:12px;bottom:calc(46px + env(safe-area-inset-bottom,0px));z-index:9990;display:inline-flex;align-items:center;gap:6px;border:1px solid #3f4630;border-radius:18px;background:#202319;color:#e9eadf;font:600 12px/1 system-ui,sans-serif;padding:8px 12px;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.3)";
+      b.style.cssText = "position:fixed;left:12px;bottom:calc(46px + env(safe-area-inset-bottom,0px));z-index:9990;display:inline-flex;align-items:center;gap:6px;border:1px solid #383A33;border-radius:18px;background:#1B1C19;color:#F5F4EE;font:600 12px/1 Geist,Inter,system-ui,sans-serif;padding:8px 12px;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.3)";
       b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span>' + (EN() ? "Install app" : "Instalar app") + "</span>";
       b.addEventListener("click", instalar);
       D.body.appendChild(b);
@@ -429,7 +429,7 @@
   function auPor() {
     if (!AU.ul) {
       AU.ul = D.createElement("ul"); AU.ul.id = "ipr-auto"; AU.ul.setAttribute("role", "listbox");
-      AU.ul.style.cssText = "position:fixed;z-index:2147483300;list-style:none;margin:0;padding:4px;background:#202319;border:1px solid #3f4630;border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:260px;overflow:auto;font:14px/1.3 system-ui,sans-serif;color:#e9eadf";
+      AU.ul.style.cssText = "position:fixed;z-index:2147483300;list-style:none;margin:0;padding:4px;background:#1B1C19;border:1px solid #383A33;border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:260px;overflow:auto;font:14px/1.3 Geist,Inter,system-ui,sans-serif;color:#F5F4EE";
       AU.ul.addEventListener("mousedown", function (e) { e.preventDefault(); });
       AU.ul.addEventListener("click", function (e) { var li = e.target.closest("[data-i]"); if (li) auEscolher(+li.getAttribute("data-i")); });
       D.body.appendChild(AU.ul);
@@ -441,7 +441,7 @@
     if (!AU.lista.length || !AU.inp) { auFechar(); return; }
     auPor();
     AU.ul.innerHTML = AU.lista.map(function (r, i) {
-      return '<li role="option" data-i="' + i + '" style="padding:8px 9px;border-radius:6px;cursor:pointer' + (i === AU.act ? ";background:rgba(181,211,52,.18)" : "") + '"><b style="font-weight:600">' + esc(r.nome) + '</b>' + (r.onde ? '<small style="display:block;color:#a6aa95;font-size:12px;margin-top:2px">' + esc(r.onde) + "</small>" : "") + "</li>";
+      return '<li role="option" data-i="' + i + '" style="padding:8px 9px;border-radius:6px;cursor:pointer' + (i === AU.act ? ";background:rgba(148,190,57,.14)" : "") + '"><b style="font-weight:600">' + esc(r.nome) + '</b>' + (r.onde ? '<small style="display:block;color:#C3C5BC;font-size:12px;margin-top:2px">' + esc(r.onde) + "</small>" : "") + "</li>";
     }).join("");
     AU.ul.hidden = false;
   }
@@ -564,7 +564,7 @@
       if (temValor) return;
       el.__iprSemDados = 1;
       alvo.textContent = EN() ? "no data right now: this does not confirm it is outside" : "sem dados agora: não confirma que esteja fora";
-      alvo.style.color = "#f2b134";
+      alvo.style.color = "#B8A83A";
     });
   }
   new MutationObserver(function () { clearTimeout(corrigirFichas.t); corrigirFichas.t = setTimeout(corrigirFichas, 120); }).observe(D.documentElement, { childList: true, subtree: true });
@@ -578,10 +578,10 @@
     b.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
     b.addEventListener("click", function () { b.disabled = true; b.style.opacity = ".5"; location.reload(); });
     if (tr) {
-      b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e9eadf;cursor:pointer;flex:0 0 auto;padding:0";
+      b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#F5F4EE;cursor:pointer;flex:0 0 auto;padding:0";
       tr.insertBefore(b, tr.firstChild);
     } else {
-      b.style.cssText = "position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9991;width:36px;height:36px;border-radius:10px;border:1px solid #3f4630;background:#202319;color:#e9eadf;cursor:pointer;padding:0";
+      b.style.cssText = "position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9991;width:36px;height:36px;border-radius:10px;border:1px solid #383A33;background:#1B1C19;color:#F5F4EE;cursor:pointer;padding:0";
       D.body.appendChild(b);
     }
   }
@@ -598,13 +598,13 @@
       if (!D.body) { setTimeout(mostrar, 300); return; }
       var f = D.createElement("div"); f.id = "ipr-aviso-movel"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true");
       f.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:rgba(20,22,16,.72);display:flex;align-items:flex-end;justify-content:center;padding:16px";
-      f.innerHTML = '<div style="background:#202319;color:#e9eadf;border:1px solid #3f4630;border-radius:14px;max-width:420px;width:100%;padding:18px 18px 14px;font:14px/1.5 system-ui,sans-serif;margin-bottom:env(safe-area-inset-bottom,0px)">' +
-        '<b style="display:block;font-size:16px;margin-bottom:6px;color:#b5d334">' + (EN() ? "Best on a computer or tablet" : "Melhor no computador ou no tablet") + "</b>" +
+      f.innerHTML = '<div style="background:#1B1C19;color:#F5F4EE;border:1px solid #383A33;border-radius:14px;max-width:420px;width:100%;padding:18px 18px 14px;font:14px/1.5 Geist,Inter,system-ui,sans-serif;margin-bottom:env(safe-area-inset-bottom,0px)">' +
+        '<b style="display:block;font-size:16px;margin-bottom:6px;color:#94BE39">' + (EN() ? "Best on a computer or tablet" : "Melhor no computador ou no tablet") + "</b>" +
         (EN() ? "The IPR Atlas is optimised for computers and tablets (iPad). On a phone it works, but maps, tables and tools get cramped." :
           "O IPR Atlas está optimizado para computador e tablet (iPad). No telemóvel funciona, mas o mapa, as fichas e as ferramentas ficam apertados.") +
         '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
-        '<button type="button" data-a="ok" style="flex:1;border:0;border-radius:9px;background:#b5d334;color:#202319;font:700 14px system-ui,sans-serif;padding:11px">' + (EN() ? "Continue" : "Continuar") + "</button>" +
-        (naApp() ? "" : '<button type="button" data-a="app" style="flex:1;border:1px solid #8c9660;border-radius:9px;background:none;color:#e9eadf;font:600 14px system-ui,sans-serif;padding:11px">' + (EN() ? "Install the app" : "Instalar a app") + "</button>") +
+        '<button type="button" data-a="ok" style="flex:1;border:0;border-radius:9px;background:#94BE39;color:#1B1C19;font:700 14px Geist,Inter,system-ui,sans-serif;padding:11px">' + (EN() ? "Continue" : "Continuar") + "</button>" +
+        (naApp() ? "" : '<button type="button" data-a="app" style="flex:1;border:1px solid #383A33;border-radius:9px;background:none;color:#F5F4EE;font:600 14px Geist,Inter,system-ui,sans-serif;padding:11px">' + (EN() ? "Install the app" : "Instalar a app") + "</button>") +
         "</div></div>";
       f.addEventListener("click", function (e) {
         var b = e.target.closest("[data-a]"); if (!b && e.target !== f) return;

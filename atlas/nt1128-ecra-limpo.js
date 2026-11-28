@@ -37,43 +37,48 @@
   function marcar() { H.classList.toggle("ipr-arr", ligado()); }
   marcar(); setTimeout(marcar, 1500); setTimeout(marcar, 5000);
 
-  var F = "#202319", F2 = "#2a2e24", L = "rgba(233,234,223,.12)", TX = "#e9eadf", MU = "#a6aa95", AC = "#b5d334";
+  // Paleta do sistema do Pedro Bolito (ipr-neutro.css, «Grafite em tudo», 04/11) com o vidro flutuante (nt1124-vidro.js, 24/11):
+  // painéis #1B1C19, cartões #232420, linhas #383A33, texto #F5F4EE, secundário #C3C5BC, Verde IPR #94BE39 só no activo e na
+  // acção principal, etiquetas #0B0C0A com letra #B5D86A; barras em vidro escuro, botões em cápsula, letra Geist/Inter.
+  var F = "#1B1C19", F2 = "#232420", L = "#383A33", TX = "#F5F4EE", MU = "#C3C5BC", AC = "#94BE39";
+  var VID = "rgba(13,17,11,.68)", VBD = "1px solid rgba(255,255,255,.08)", VBL = "blur(18px) saturate(140%)", FONTE = "Geist,Inter,system-ui,sans-serif";
   var A = "html.ipr-arr ";
   var css =
     /* 1. barra das ferramentas */
-    A + "#tb-bar{background:" + F2 + "!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid " + L + "!important;box-shadow:none!important;" +
-      "min-height:34px!important;height:34px!important;padding:2px 6px!important;border-radius:10px!important;flex-wrap:nowrap!important;gap:2px!important;min-width:0!important;max-width:none!important;overflow:hidden}" +
+    A + "#tb-bar{background:" + VID + "!important;backdrop-filter:" + VBL + "!important;-webkit-backdrop-filter:" + VBL + "!important;border:" + VBD + "!important;box-shadow:0 10px 30px -12px rgba(0,0,0,.55)!important;font-family:" + FONTE + "!important;" +
+      "min-height:36px!important;height:36px!important;padding:2px 6px!important;border-radius:999px!important;flex-wrap:nowrap!important;gap:2px!important;min-width:0!important;max-width:none!important;overflow:hidden}" +
     A + "#tb-bar .ipr-bt-l{display:none!important}" +
-    "html.ipr-arr body #tb-bar#tb-bar{background:" + F2 + "!important;background-image:none!important;filter:none!important;color:" + TX + "!important}" +
+    "html.ipr-arr body #tb-bar#tb-bar{background:" + VID + "!important;background-image:none!important;filter:none!important;color:" + TX + "!important}" +
     "html.ipr-arr body #tb-bar#tb-bar>div,html.ipr-arr body #tb-bar#tb-bar .tb-sc,html.ipr-arr body #tb-bar#tb-bar [class*=grp],html.ipr-arr body #tb-bar#tb-bar [class*=pill]{background:none!important;box-shadow:none!important;border-color:transparent!important}" +
     "html.ipr-arr body #tb-bar#tb-bar *{color:" + TX + "}" +
     A + "#tb-bar button{height:28px!important;min-height:0!important;padding:0 10px!important;font-size:12.5px!important;color:" + TX + "!important;background:none!important;border:0!important;box-shadow:none!important;white-space:nowrap}" +
-    A + "#tb-bar button[aria-pressed=true]," + A + "#tb-bar button.on," + A + "#tb-bar button[aria-selected=true]{background:" + AC + "!important;color:" + F + "!important;border-radius:7px!important}" +
+    A + "#tb-bar button{border-radius:999px!important}" + A + "#tb-bar button[aria-pressed=true]," + A + "#tb-bar button.on," + A + "#tb-bar button[aria-selected=true]{background:" + AC + "!important;color:#0B0C0A!important}" +
     A + "#tb-bar #ipr-ml{background:none!important;box-shadow:none!important;border:0!important;margin:0 0 0 4px!important;padding:0!important;position:static!important;transform:none!important;display:inline-flex!important}" +
     A + "#tb-bar svg{width:16px!important;height:16px!important}" +
     A + "#tb-bar.ipr-no-topo{position:fixed!important;transform:none!important}" +
     "html.ipr-imob #tb-bar .ipr-x-imob{display:none!important}" +
     /* 2. painel da direita */
     A + "#ipe-tabs{display:flex!important;flex-wrap:nowrap!important;gap:2px!important;border:0!important;border-bottom:1px solid " + L + "!important;background:none!important;padding:0 6px!important;overflow-x:auto}" +
-    A + "#ipe-tabs .ipe-tab{border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;color:" + MU + "!important;padding:10px 10px 9px!important;font:600 13px/1 Inter,system-ui,sans-serif!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;margin:0!important}" +
+    A + "#ipe-tabs .ipe-tab{border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;color:" + MU + "!important;padding:10px 10px 9px!important;font:600 13px/1 " + FONTE + "!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;margin:0!important}" +
     A + "#ipe-tabs .ipe-tab[aria-selected=true]{color:" + TX + "!important;box-shadow:inset 0 -2px " + AC + "!important}" +
     A + "#ipe-tabs .ipe-tab.ipr-vazio{display:none!important}" +
-    A + "#ipe-dir{background:" + F + "!important;border-left:1px solid " + L + "!important}" +
+    "html.ipr-arr:not(.ipr-vidro) #ipe-dir{background:" + VID + "!important;backdrop-filter:" + VBL + ";-webkit-backdrop-filter:" + VBL + ";border:" + VBD + "!important}" +
     A + "#ipe-corpo hr," + A + "#ipe-corpo .ipe-sep{border:0!important;height:1px!important;background:" + L + "!important}" +
     A + "#ipe-corpo .ipr-sep-b{border:1px solid " + L + "!important;background:rgba(255,255,255,.025)!important}" +
     A + "#ipe-corpo .ipr-sep-b button," + A + "#ipe-corpo .ipr-sep-b a.bt{border:1px solid " + L + "!important;background:rgba(255,255,255,.03)!important}" +
     A + "#ipe-corpo .ipe-h{border:0!important;color:" + MU + "!important}" +
     /* 2b. (20h23, fotografia do iPad) formulário do «Começar» com caixas brancas, grelha de linhas brancas e texto apagado:
        o painel passou a escuro mas os campos ficaram com as cores do tema claro. Tudo no mesmo escuro, texto legível. */
-    A + "#ipe-corpo .ipe-in," + A + "#ipe-corpo input[type=text]," + A + "#ipe-corpo input[type=email]," + A + "#ipe-corpo input[type=tel]," + A + "#ipe-corpo input[type=number]," + A + "#ipe-corpo select," + A + "#ipe-corpo textarea{background:#15180f!important;color:" + TX + "!important;border:1px solid " + L + "!important;border-radius:8px!important;box-shadow:none!important}" +
-    A + "#ipe-corpo .ipe-in::placeholder," + A + "#ipe-corpo input::placeholder," + A + "#ipe-corpo textarea::placeholder{color:#7d8270!important;opacity:1!important}" +
+    A + "#ipe-corpo .ipe-in," + A + "#ipe-corpo input[type=text]," + A + "#ipe-corpo input[type=email]," + A + "#ipe-corpo input[type=tel]," + A + "#ipe-corpo input[type=number]," + A + "#ipe-corpo select," + A + "#ipe-corpo textarea{background:" + F2 + "!important;color:" + TX + "!important;border:1px solid " + L + "!important;border-radius:8px!important;box-shadow:none!important}" +
+    A + "#ipe-corpo input:focus," + A + "#ipe-corpo select:focus," + A + "#ipe-corpo textarea:focus{border-color:" + AC + "!important;outline:none!important}" +
+    A + "#ipe-corpo .ipe-in::placeholder," + A + "#ipe-corpo input::placeholder," + A + "#ipe-corpo textarea::placeholder{color:#8A8C82!important;opacity:1!important}" +
     A + "#ipe-corpo .ipe-met{gap:6px!important;border:0!important;background:none!important}" +
     A + "#ipe-corpo .ipe-mb{background:" + F2 + "!important;color:" + TX + "!important;border:1px solid " + L + "!important;border-radius:9px!important;box-shadow:none!important;opacity:1!important}" +
     A + "#ipe-corpo .ipe-mb span{color:" + TX + "!important;opacity:1!important}" +
-    A + "#ipe-corpo .ipe-mb[aria-pressed=true]{border-color:" + AC + "!important;background:rgba(181,211,52,.12)!important}" +
+    A + "#ipe-corpo .ipe-mb[aria-pressed=true]{border-color:" + AC + "!important;background:#0B0C0A!important;box-shadow:inset 3px 0 0 #B8A83A!important}" +
     A + "#ipe-corpo .ipe-mb[aria-pressed=true] span," + A + "#ipe-corpo .ipe-mb[aria-pressed=true] svg{color:" + AC + "!important}" +
     A + "#ipe-corpo .ipe-b:not(.ipe-b--ac){background:" + F2 + "!important;color:" + TX + "!important;border:1px solid " + L + "!important;box-shadow:none!important}" +
-    A + "#ipe-corpo .ipe-b--ac{background:" + AC + "!important;color:" + F + "!important;border:0!important}" +
+    A + "#ipe-corpo .ipe-b--ac{background:" + AC + "!important;color:#0B0C0A!important;border:0!important}" +
     A + "#ipe-corpo .ipe-lbl," + A + "#ipe-corpo label," + A + "#ipe-corpo .ipe-small," + A + "#ipe-corpo .ipe-p{color:" + MU + "!important;opacity:1!important}" +
     A + "#ipe-corpo [class*=drop]," + A + "#ipe-corpo .ipe-zona{border-color:" + L + "!important;background:rgba(255,255,255,.02)!important}" +
     A + "#ipe-corpo .ipe-sum," + A + "#ipe-corpo .ipe-tot," + A + "#ipe-corpo [class*=area]{background:" + F2 + "!important;color:" + TX + "!important;border-color:" + L + "!important}" +
@@ -81,7 +86,7 @@
     A + ".ipr-escuro *:not(input):not(button):not(svg):not(path){color:inherit}" +
     A + ".ipr-escuro button:not(.ipe-b--ac):not(.ipr-ir){background:" + F + "!important;color:" + TX + "!important;border:1px solid " + L + "!important}" +
     /* 3. legenda */
-    A + "#ipr-lgd{width:auto!important;max-width:230px!important;min-width:0!important;background:rgba(32,35,25,.92)!important;color:" + TX + "!important;border:1px solid " + L + "!important;border-radius:10px!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;padding:6px 8px!important;font-size:12px!important}" +
+    A + "#ipr-lgd{width:auto!important;max-width:230px!important;min-width:0!important;background:" + VID + "!important;backdrop-filter:" + VBL + ";-webkit-backdrop-filter:" + VBL + ";color:" + TX + "!important;border:1px solid " + L + "!important;border-radius:10px!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;padding:6px 8px!important;font-size:12px!important}" +
     A + "#ipr-lgd *{color:inherit!important;border-color:" + L + "!important;font-size:12px!important}" +
     A + "#ipr-lgd [class*=pega]," + A + "#ipr-lgd .grip{display:none!important}" +
     A + ".ipr-lgd-x{max-height:34vh!important;resize:none!important;overflow:auto!important;background:rgba(32,35,25,.94)!important;color:" + TX + "!important;max-width:240px!important;width:auto!important;height:auto!important;min-height:0!important}" +
@@ -89,14 +94,14 @@
     "html.ipr-lgd-fechada .ipr-lgd-x,html.ipr-lgd-fechada #ipr-lgd{display:none!important}" +
     /* 20h31: o «×» era pequeno e não respondia no iPad. Agora é um botão redondo de 40 px fora da caixa, no canto de cima,
        que fecha ao primeiro toque (pointerdown), antes de a caixa o apanhar para encolher. A legenda fica escura sempre. */
-    "html body .ipr-lgd-x.ipr-lgd-x{overflow:visible!important;background:rgba(32,35,25,.95)!important;color:" + TX + "!important;border:1px solid " + L + "!important;max-width:240px!important;width:auto!important}" +
+    "html body .ipr-lgd-x.ipr-lgd-x{overflow:visible!important;background:" + VID + "!important;backdrop-filter:" + VBL + ";-webkit-backdrop-filter:" + VBL + ";color:" + TX + "!important;border:1px solid " + L + "!important;max-width:240px!important;width:auto!important}" +
     "html body .ipr-lgd-x.ipr-lgd-x *:not(.ipr-lgd-fx){color:inherit!important;background-color:transparent!important}" +
     "html body .ipr-lgd-x .ipr-lgd-c{max-height:32vh;overflow:auto}" +
-    ".ipr-lgd-fx.ipr-lgd-fx{position:absolute!important;top:-16px!important;right:-16px!important;z-index:20!important;width:40px!important;height:40px!important;border:2px solid #202319!important;border-radius:50%!important;background:" + AC + "!important;color:#202319!important;font:700 22px/36px system-ui,sans-serif!important;text-align:center;padding:0!important;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 8px rgba(0,0,0,.4)!important}" +
-    "#ipr-lgd-ab{position:fixed;left:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9989;display:none;border:1px solid " + L + ";border-radius:16px;background:" + F + ";color:" + TX + ";font:600 12px/1 system-ui,sans-serif;padding:7px 11px;cursor:pointer}" +
+    ".ipr-lgd-fx.ipr-lgd-fx{position:absolute!important;top:-16px!important;right:-16px!important;z-index:20!important;width:40px!important;height:40px!important;border:2px solid #0B0C0A!important;border-radius:50%!important;background:" + AC + "!important;color:#0B0C0A!important;font:700 22px/36px system-ui,sans-serif!important;text-align:center;padding:0!important;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 8px rgba(0,0,0,.4)!important}" +
+    "#ipr-lgd-ab{position:fixed;left:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9989;display:none;border:" + VBD + ";border-radius:999px;background:" + VID + ";backdrop-filter:" + VBL + ";-webkit-backdrop-filter:" + VBL + ";color:" + TX + ";font:600 12px/1 system-ui,sans-serif;padding:7px 11px;cursor:pointer}" +
     "html.ipr-lgd-fechada #ipr-lgd-ab{display:inline-block}" +
     /* 4. camadas à esquerda */
-    A + "#ipe-esq{background:" + F + "!important}" +
+    "html.ipr-arr:not(.ipr-vidro) #ipe-esq{background:" + VID + "!important;backdrop-filter:" + VBL + ";-webkit-backdrop-filter:" + VBL + ";border:" + VBD + "!important}" +
     A + "#ipe-esq .ipe-sbc{padding-left:12px!important;padding-right:10px!important}" +
     A + "#ipe-cam label:has(> input[type=checkbox])," + A + "#ipe-cam label:has(input[type=checkbox]){display:grid!important;grid-template-columns:20px minmax(0,1fr) auto!important;column-gap:8px!important;align-items:start!important;margin:0!important;padding:5px 0!important;text-indent:0!important}" +
     A + "#ipe-cam input[type=checkbox]{margin:2px 0 0!important}" +
