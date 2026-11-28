@@ -12,6 +12,8 @@
  *     escondidos; divisores e cartões com uma linha fina e legível.
  *  3. Legenda: pequena, escura, encostada ao canto de baixo à esquerda do mapa, abre e fecha.
  *  4. Camadas à esquerda: caixa, nome e (i) alinhados numa grelha; grupos com o mesmo recuo.
+ *  3b. (20h17, vídeo do iPad) A legenda não fechava, só encolhia: ganha um «×» que a fecha (em todos os ecrãs) e um
+ *     botão pequeno «Legenda» no canto para a voltar a abrir. Fica fechada até se carregar nesse botão.
  *  5. Perfil imobiliário (Nuno, 20h15: «a Lotte faz parte da equipa, não paga Bases»): sem «Comprar» em lado nenhum;
  *     separadores «Começar · O meu Atlas · Procurar terra». Em Começar fica «Encomendar» (ficha, planta, leitura, Base) e
  *     saem os Simuladores e «A sua terra»; «Procurar terra» abre o «Encontrar a minha terra» de sempre.
@@ -56,6 +58,12 @@
     A + "#ipr-lgd{width:auto!important;max-width:230px!important;min-width:0!important;background:rgba(32,35,25,.92)!important;color:" + TX + "!important;border:1px solid " + L + "!important;border-radius:10px!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;padding:6px 8px!important;font-size:12px!important}" +
     A + "#ipr-lgd *{color:inherit!important;border-color:" + L + "!important;font-size:12px!important}" +
     A + "#ipr-lgd [class*=pega]," + A + "#ipr-lgd .grip{display:none!important}" +
+    A + ".ipr-lgd-x{max-height:34vh!important;resize:none!important;overflow:auto!important;background:rgba(32,35,25,.94)!important;color:" + TX + "!important;max-width:240px!important;width:auto!important;height:auto!important;min-height:0!important}" +
+    A + ".ipr-lgd-x *{color:inherit!important;background-color:transparent!important}" +
+    "html.ipr-lgd-fechada .ipr-lgd-x,html.ipr-lgd-fechada #ipr-lgd{display:none!important}" +
+    ".ipr-lgd-fx{position:absolute;top:4px;right:4px;z-index:3;width:24px;height:24px;border:0;border-radius:6px;background:rgba(255,255,255,.08);color:#e9eadf;font:16px/24px system-ui,sans-serif;text-align:center;padding:0;cursor:pointer}" +
+    "#ipr-lgd-ab{position:fixed;left:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9989;display:none;border:1px solid " + L + ";border-radius:16px;background:" + F + ";color:" + TX + ";font:600 12px/1 system-ui,sans-serif;padding:7px 11px;cursor:pointer}" +
+    "html.ipr-lgd-fechada #ipr-lgd-ab{display:inline-block}" +
     /* 4. camadas à esquerda */
     A + "#ipe-esq{background:" + F + "!important}" +
     A + "#ipe-esq .ipe-sbc{padding-left:12px!important;padding-right:10px!important}" +
@@ -83,7 +91,7 @@
     if (!H.classList.contains("ipr-arr")) return;
     var tb = D.getElementById("tb-bar"), top = D.querySelector(".ipe-top"); if (!tb || !top) return;
     // rótulos que o perfil imobiliário não usa
-    if (H.classList.contains("ipr-imob")) [].forEach.call(tb.querySelectorAll("button"), function (b) { if (/^\s*(Recolher|Collect|Converter|Convert)\s*$/i.test(b.textContent || "")) b.classList.add("ipr-x-imob"); });
+    if (H.classList.contains("ipr-imob")) [].forEach.call(tb.querySelectorAll("button"), function (b) { if (/^\s*(Recolher|Collect|Converter|Convert)\s*$/i.test(b.textContent || "")) if (!b.classList.contains("ipr-x-imob")) b.classList.add("ipr-x-imob"); });
     var T = r(top), pq = D.getElementById("ipr-be-pq") || top.querySelector("#ipe-busca"), tr = top.querySelector(".ipe-tr");
     var esq = pq && caixaVisivel(pq) ? r(pq).right : T.left + 320;
     var dir = tr && caixaVisivel(tr) ? r(tr).left : T.right - 260;
@@ -114,7 +122,7 @@
     var enc = D.querySelector('#ipe-corpo>[data-pane="enc"]');
     if (enc) [].forEach.call(enc.querySelectorAll(".ipr-sep-b"), function (s) {
       var h = s.querySelector("h5,h4,h3"), t = h ? h.textContent || "" : "";
-      if (/simula|a sua terra|your land|encontrar a minha terra|look for my land/i.test(t)) s.classList.add("ipr-imob-x");
+      if (/simula|a sua terra|your land|encontrar a minha terra|look for my land/i.test(t)) if (!s.classList.contains("ipr-imob-x")) s.classList.add("ipr-imob-x");
     });
     var tabs = D.getElementById("ipe-tabs"); if (!tabs || D.getElementById("ipr-tab-terra")) return;
     var b = D.createElement("button"); b.type = "button"; b.id = "ipr-tab-terra"; b.className = "ipe-tab"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", "false");
@@ -123,9 +131,40 @@
     b.addEventListener("click", function () { var x = botaoTerra(); if (x) x.click(); });
     tabs.appendChild(b);
   }
+  // ───────── legenda que fecha ─────────
+  try { if (sessionStorage.getItem("ipr_lgd_fechada") === "1") H.classList.add("ipr-lgd-fechada"); } catch (e) {}
+  function acharLegenda() {
+    var b = D.getElementById("ipr-lgd"); if (b) return b;
+    var m = D.getElementById("ipe-mapa") || D.body, achado = null;
+    [].some.call(m.querySelectorAll("div"), function (d) {
+      if (d.children.length > 12 || d.closest("#ipe-esq,#ipe-dir,.ipe-top,#tb-bar")) return false;
+      var p = getComputedStyle(d).position; if (p !== "absolute" && p !== "fixed") return false;
+      var t = (d.textContent || "").trim().slice(0, 40);
+      if (/^[◐◑\s]*(legenda|legend|leyenda)\b/i.test(t)) { achado = d; return true; }
+      return false;
+    });
+    return achado;
+  }
+  function legenda() {
+    var b = acharLegenda(); if (!b) return;
+    if (!b.classList.contains("ipr-lgd-x")) b.classList.add("ipr-lgd-x");
+    if (getComputedStyle(b).position === "static") b.style.position = "relative";
+    if (!b.querySelector(".ipr-lgd-fx")) {
+      var x = D.createElement("button"); x.type = "button"; x.className = "ipr-lgd-fx"; x.textContent = "×";
+      x.setAttribute("aria-label", en() ? "Close the legend" : "Fechar a legenda"); x.title = x.getAttribute("aria-label");
+      x.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); H.classList.add("ipr-lgd-fechada"); try { sessionStorage.setItem("ipr_lgd_fechada", "1"); } catch (z) {} });
+      b.appendChild(x);
+    }
+    if (!D.getElementById("ipr-lgd-ab")) {
+      var a = D.createElement("button"); a.type = "button"; a.id = "ipr-lgd-ab"; a.textContent = en() ? "Legend" : "Legenda";
+      a.addEventListener("click", function () { H.classList.remove("ipr-lgd-fechada"); try { sessionStorage.removeItem("ipr_lgd_fechada"); } catch (z) {} });
+      D.body.appendChild(a);
+    }
+  }
   var tmo = 0;
-  function tudo() { clearTimeout(tmo); tmo = setTimeout(function () { marcar(); arrumarBarra(); separadoresVazios(); imob(); }, 150); }
+  function tudo() { clearTimeout(tmo); tmo = setTimeout(function () { marcar(); arrumarBarra(); separadoresVazios(); imob(); legenda(); }, 150); }
   W.addEventListener("resize", tudo); W.addEventListener("orientationchange", tudo);
-  new MutationObserver(tudo).observe(H, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(tudo).observe(D.body || H, { childList: true, subtree: true });
+  new MutationObserver(tudo).observe(H, { attributes: true, attributeFilter: ["class"] });
   tudo();
 })();
