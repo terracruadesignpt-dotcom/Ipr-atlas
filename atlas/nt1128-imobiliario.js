@@ -313,6 +313,18 @@
     var ipe = D.getElementById("ipe"), pn = D.getElementById("ipe-pn"), dir = D.getElementById("ipe-dir");
     try { if (ipe && ipe.classList.contains("sem-dir")) { if (pn) pn.click(); else ipe.classList.remove("sem-dir"); } } catch (e) {}
     try { if (dir && W.innerWidth <= 900) dir.classList.add("aberto"); } catch (e) {}
+    /* Outros scripts do Atlas voltam a recolher o painel uns segundos depois do arranque (ajustes.js põe sem-dir quando o
+       #ipe fica pronto). Durante 20 s volta a abri-lo, a não ser que a própria pessoa o tenha fechado no #ipe-pn. */
+    if (ipe && !ipe.__imobPn && W.MutationObserver) {
+      ipe.__imobPn = 1; var fechouEla = false, t0 = Date.now();
+      if (pn) pn.addEventListener("click", function (e) { if (e.isTrusted) fechouEla = true; }, true);
+      var mo = new MutationObserver(function () {
+        if (Date.now() - t0 > 20000) { mo.disconnect(); return; }
+        if (!fechouEla && ipe.classList.contains("sem-dir")) { ipe.classList.remove("sem-dir"); if (pn) pn.setAttribute("aria-pressed", "true"); try { var M = mapa(); if (M) setTimeout(function () { M.resize(); }, 80); } catch (x) {} }
+      });
+      mo.observe(ipe, { attributes: true, attributeFilter: ["class"] });
+      setTimeout(function () { mo.disconnect(); }, 20500);
+    }
   }
   function arranque() {
     if (arrancou) return;
