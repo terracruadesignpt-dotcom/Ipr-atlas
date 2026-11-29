@@ -26,7 +26,7 @@
     "#ipr-imob .proc{width:100%;box-sizing:border-box;margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#e9e6da;font:13px Inter,sans-serif}" +
     "#ipr-imob .ct{border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(20,26,16,.55);margin:0 0 10px;overflow:hidden}" +
     "#ipr-imob .ct.on{border-color:#94BE39}" +
-    "#ipr-imob .im{position:relative;aspect-ratio:16/9;background:#1b2016 center/cover;cursor:pointer}#ipr-imob .im img,#ipr-imob .im svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}" +
+    "#ipr-imob .im{position:relative;aspect-ratio:16/9;background:#1b2016 center/cover;cursor:pointer}#ipr-imob .im.vazio{aspect-ratio:auto;height:34px;display:flex;align-items:center;cursor:default}#ipr-imob .im.vazio .sl{position:static;padding:0 12px;font-size:12px;opacity:.7}#ipr-imob .im img,#ipr-imob .im svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}" +
     "#ipr-imob .im .sl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9a9e8a;font-size:12px;text-align:center;padding:10px}" +
     "#ipr-imob .tx{padding:9px 11px 11px}#ipr-imob .tx b{display:block;font-size:14px;font-weight:600;color:#f1ece4}#ipr-imob .tx small{display:block;color:#a6aa95;font-size:12px;margin:2px 0 0}" +
     "#ipr-imob .et{display:inline-block;margin:6px 6px 0 0;padding:1px 7px;border-radius:10px;font-size:11px;background:rgba(148,190,57,.16);color:#cfe3a0}#ipr-imob .et.av{background:rgba(242,177,52,.16);color:#f2c46b}" +
@@ -145,7 +145,7 @@
   }
   function cartao(p) {
     var g = caixa(p), loc = g && g.aneis.length, est = EST[p.estado] || "";
-    var h = '<div class="ct' + (ABERTO === p.k ? " on" : "") + '" data-im="' + esc(p.k) + '"><div class="im" data-im-ir="' + esc(p.k) + '" title="Ver no mapa">' +
+    var h = '<div class="ct' + (ABERTO === p.k ? " on" : "") + '" data-im="' + esc(p.k) + '"><div class="im' + (g ? "" : " vazio") + '" data-im-ir="' + esc(p.k) + '" title="' + (g ? "Ver no mapa" : "") + '">' +
       (g ? imagem(g) : '<div class="sl">Ainda sem localização no mapa</div>') + "</div><div class=\"tx\"><b>" + esc(p.nome) + "</b><small>" +
       esc([p.local, ha(p.area_ha), p.ref].filter(Boolean).join(" · ")) + "</small>" +
       (est ? '<span class="et">' + esc(est) + "</span>" : "") + (p.tipo === "atlas" ? '<span class="et">Projecto do Atlas</span>' : "") +
