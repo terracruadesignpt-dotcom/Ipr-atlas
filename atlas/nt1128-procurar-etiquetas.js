@@ -222,8 +222,13 @@
   }
   var fetchOrig = W.fetch;
   function pausa(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // 29/11: o Photon dava primeiro montes e quintas («Montinho dos Nascedios, São Martinho das Amoreiras») em vez da
+  // freguesia. Pede-se primeiro só lugares e limites administrativos; só se não houver nada, tudo.
   function photon(q, pt) {
-    return fetchOrig("https://photon.komoot.io/api/?limit=6&lang=default" + (pt ? "&bbox=-31.6,32.3,-6.1,42.2" : "") + "&q=" + encodeURIComponent(q))
+    return photon1(q, pt, "&osm_tag=place&osm_tag=boundary:administrative").then(function (r) { return r.length ? r : photon1(q, pt, ""); });
+  }
+  function photon1(q, pt, tags) {
+    return fetchOrig("https://photon.komoot.io/api/?limit=6&lang=default" + tags + (pt ? "&bbox=-31.6,32.3,-6.1,42.2" : "") + "&q=" + encodeURIComponent(q))
       .then(function (r) { return r.json(); })
       .then(function (j) {
         return (j.features || []).filter(function (x) { return !pt || (x.properties && x.properties.countrycode === "PT"); }).map(function (x) {
@@ -243,12 +248,18 @@
       if (!r.ok) return r;
       return r.clone().json().then(function (a) {
         if (a && a.length) return r;
-        // nada: Photon (aceita erros), depois variantes no Nominatim, com a pausa que o Nominatim pede
-        return photon(q, pt).catch(function () { return []; }).then(function (ph) {
-          if (ph.length) { dizer(q, ph[0].name); return resposta(ph); }
-          var vs = variantes(q), i = 0;
+        // nada: primeiro as variantes no Nominatim (das/dos, sem acentos), que dão o sítio certo quando o erro é só esse;
+        // depois o Photon, que aceita erros maiores. Com a pausa que o Nominatim pede entre pedidos.
+        var vs = variantes(q), i = 0;
+        function viaPhoton() {
+          return photon(q, pt).catch(function () { return []; }).then(function (ph) {
+            if (ph.length) { dizer(q, ph[0].name); return resposta(ph); }
+            return resposta([]);
+          });
+        }
+        return (function () {
           function proxima() {
-            if (i >= vs.length) return resposta([]);
+            if (i >= vs.length) return viaPhoton();
             var v = vs[i++];
             return pausa(1100).then(function () { return fetchOrig(url.replace(/([?&]q=)[^&]*/, "$1" + encodeURIComponent(v))); })
               .then(function (r2) { return r2.ok ? r2.json() : []; })
@@ -256,7 +267,7 @@
               .catch(proxima);
           }
           return proxima();
-        });
+        })();
       }).catch(function () { return r; });
     });
   };
