@@ -120,7 +120,7 @@
   }
 
   /* --- O meu Atlas --- */
-  var FILTRO = "", ABERTO = "";
+  var FILTRO = "", ABERTO = "", PRONTO = false;
   function caixaPane() {
     var pane = D.querySelector('#ipe-corpo>[data-pane="proj"]'); if (!pane) return null;
     var box = D.getElementById("ipr-imob");
@@ -173,6 +173,7 @@
     var h = '<div class="cab"><h4>As minhas propriedades' + (PROPS.length ? " · " + PROPS.length : "") + '</h4><button type="button" class="nova" data-im-nova>+ Nova propriedade</button></div>';
     if (PROPS.length > 6) h += '<input class="proc" type="search" placeholder="Procurar por nome, local ou referência" value="' + esc(FILTRO) + '">';
     if (ERRO) h += '<div class="er">' + esc(ERRO) + "</div>";
+    else if (!PRONTO) h += '<div class="vz">A carregar as propriedades…</div>';
     else if (!PROPS.length) h += '<div class="vz">Ainda não há propriedades. Carregue em «Nova propriedade»: escolha o terreno no mapa (parcelas do cadastro ou desenho), carregue um KML, ou indique os artigos da caderneta.</div>';
     h += ps.map(cartao).join("");
     box.innerHTML = h;
@@ -186,8 +187,8 @@
   }
   function actualizar(p) { if (!p) return; var i = PROPS.map(function (x) { return x.k; }).indexOf(p.k); if (i >= 0) PROPS[i] = p; else PROPS.unshift(p); lista(true); camada(); }
   function carregar() {
-    return api("lista").then(function (j) { EST = j.estados || {}; TIPOS = j.tipos || {}; PROPS = j.props || []; ERRO = ""; lista(true); camada(); })
-      .catch(function (e) { ERRO = "Não foi possível carregar as propriedades: " + e.message; lista(true); });
+    return api("lista").then(function (j) { PRONTO = true; EST = j.estados || {}; TIPOS = j.tipos || {}; PROPS = j.props || []; ERRO = ""; lista(true); camada(); })
+      .catch(function (e) { PRONTO = true; ERRO = "Não foi possível carregar as propriedades: " + e.message; lista(true); });
   }
 
   /* --- janelas --- */
@@ -306,6 +307,13 @@
 
   /* --- arranque: essencial e PDM da câmara ligados uma vez por sessão; depois a pessoa escolhe --- */
   var arrancou = false;
+  /* O painel da direita pode estar recolhido (#ipe.sem-dir; o botão #ipe-pn abre e fecha). O «O meu Atlas» é a razão
+     deste perfil, por isso abre-se ao entrar; no telemóvel o painel é a gaveta #ipe-dir.aberto. */
+  function abrirPainel() {
+    var ipe = D.getElementById("ipe"), pn = D.getElementById("ipe-pn"), dir = D.getElementById("ipe-dir");
+    try { if (ipe && ipe.classList.contains("sem-dir")) { if (pn) pn.click(); else ipe.classList.remove("sem-dir"); } } catch (e) {}
+    try { if (dir && W.innerWidth <= 900) dir.classList.add("aberto"); } catch (e) {}
+  }
   function arranque() {
     if (arrancou) return;
     var tb = D.querySelector('#ipe-tabs [data-tab="proj"]'); if (!tb || !mapa()) return;
@@ -316,6 +324,8 @@
       try { if (W.__iprPdmCamara && !W.__iprPdmCamara.estado().on) W.__iprPdmCamara.ligar(true); } catch (e) {}
     }
     if (tb.getAttribute("aria-selected") !== "true") tb.click();
+    abrirPainel();
+    lista(true); // mostra logo «A carregar as propriedades…»
     carregar().then(vigiar);
   }
   if (!D.getElementById("ipr-imob-css")) { var s = D.createElement("style"); s.id = "ipr-imob-css"; s.textContent = CSS; (D.head || H).appendChild(s); }
