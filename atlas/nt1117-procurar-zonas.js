@@ -57,18 +57,39 @@
   function nf(x, d) { return Number(x).toLocaleString(lg() === "en" ? "en-GB" : "pt-PT", { maximumFractionDigits: d == null ? 0 : d }); }
   function mapa() { return W.__ipe && W.__ipe.mapa ? W.__ipe.mapa : null; }
 
+  // 29/11/2026 (Nuno, 00h01: «os perfis já deviam estar activos»): todos os temas passam a funcionar sobre a mesma malha de
+  // aptidão (10 critérios). Cada tema é um perfil de partida: o que é obrigatório e o que só ordena. São provisórios e dizem-no
+  // («perfil de partida»); o que a malha ainda não mede fica nas lacunas do tema.
   var TEMAS = [
     { id: "bio", pt: "Agricultura biológica", en: "Organic farming", ok: 1 },
-    { id: "campo", pt: "Mudar para o campo", en: "Move to the countryside" },
-    { id: "produzir", pt: "Viver e produzir", en: "Live and produce" },
-    { id: "comunidade", pt: "Viver perto de uma comunidade ou em grupo", en: "Live near a community or as a group" },
-    { id: "quinta", pt: "Investir numa quinta ou recuperar um monte", en: "Invest in a farm or restore a homestead" },
-    { id: "restauro", pt: "Restauro ecológico e capital natural", en: "Ecological restoration and natural capital" },
-    { id: "bacias", pt: "Recuperar bacias hidrográficas", en: "Restore river basins" },
-    { id: "pastoreio", pt: "Pastoreio extensivo", en: "Extensive grazing" }
+    { id: "campo", pt: "Mudar para o campo", en: "Move to the countryside", ok: 1,
+      lac: ["escolas, saúde e transportes ainda não estão na malha", "schools, health and transport are not in the grid yet"] },
+    { id: "produzir", pt: "Viver e produzir", en: "Live and produce", ok: 1 },
+    { id: "comunidade", pt: "Viver perto de uma comunidade ou em grupo", en: "Live near a community or as a group", ok: 1,
+      lac: ["a lista de comunidades e ecoaldeias ainda não está na malha; usa-se a rede de apoio (produtores e associações perto)", "the list of communities and ecovillages is not in the grid yet; the support network is used instead"] },
+    { id: "quinta", pt: "Investir numa quinta ou recuperar um monte", en: "Invest in a farm or restore a homestead", ok: 1,
+      lac: ["edificado em ruína e preço de mercado ainda não estão na malha", "ruined buildings and market price are not in the grid yet"] },
+    { id: "restauro", pt: "Restauro ecológico e capital natural", en: "Ecological restoration and natural capital", ok: 1,
+      lac: ["erosão, habitats e área ardida ainda não estão na malha", "erosion, habitats and burnt area are not in the grid yet"] },
+    { id: "bacias", pt: "Recuperar bacias hidrográficas", en: "Restore river basins", ok: 1,
+      lac: ["estado das massas de água e cabeceiras ainda não estão na malha", "water body status and headwaters are not in the grid yet"] },
+    { id: "pastoreio", pt: "Pastoreio extensivo", en: "Extensive grazing", ok: 1,
+      lac: ["pastagens e baldios ainda não estão na malha", "pastures and common land are not in the grid yet"] }
   ];
   // Condições de partida (por calibrar, como diz o documento): solo e afastamento de pressões obrigatórios; o resto ordena.
   var PADRAO = { e1: ["o", 40], e3: ["o", 40], e2: ["p", 0], a1: ["p", 0], a2: ["p", 0], a3: ["p", 0], m1: ["p", 0], m2: ["p", 0], s1: ["p", 0], s2: ["p", 0] };
+  // Perfis de partida dos outros temas: o (obrigatório, com limiar), p (preferência), i (ignorar).
+  var PERFIS = {
+    bio: PADRAO,
+    campo: { m1: ["o", 40], m2: ["o", 40], a2: ["o", 30], a1: ["p", 0], s2: ["p", 0], e1: ["p", 0], e3: ["p", 0], e2: ["i", 0], a3: ["i", 0], s1: ["i", 0] },
+    produzir: { e1: ["o", 40], a2: ["o", 30], a1: ["p", 0], a3: ["p", 0], e2: ["p", 0], m1: ["p", 0], m2: ["p", 0], e3: ["p", 0], s1: ["i", 0], s2: ["p", 0] },
+    comunidade: { s2: ["o", 50], m2: ["o", 30], m1: ["p", 0], a2: ["p", 0], a1: ["p", 0], e1: ["p", 0], e3: ["p", 0], e2: ["i", 0], a3: ["i", 0], s1: ["i", 0] },
+    quinta: { m2: ["o", 50], e1: ["p", 0], a2: ["p", 0], a3: ["p", 0], a1: ["p", 0], m1: ["p", 0], e3: ["p", 0], e2: ["p", 0], s1: ["i", 0], s2: ["i", 0] },
+    restauro: { e3: ["o", 50], m2: ["p", 0], a1: ["p", 0], e2: ["p", 0], a2: ["p", 0], e1: ["i", 0], a3: ["i", 0], m1: ["i", 0], s1: ["i", 0], s2: ["i", 0] },
+    bacias: { a1: ["o", 30], e3: ["p", 0], e2: ["p", 0], a2: ["p", 0], m2: ["p", 0], e1: ["i", 0], a3: ["i", 0], m1: ["i", 0], s1: ["i", 0], s2: ["i", 0] },
+    pastoreio: { m2: ["o", 50], a1: ["p", 0], a2: ["p", 0], e3: ["p", 0], s1: ["p", 0], e1: ["i", 0], e2: ["i", 0], a3: ["i", 0], m1: ["i", 0], s2: ["i", 0] }
+  };
+  function lacunaTema() { var x = TEMAS.filter(function (y) { return y.id === ST.tema; })[0]; return x && x.lac ? x.lac[lg() === "en" ? 1 : 0] : ""; }
 
   var ST = { passo: 1, tema: "bio", cond: JSON.parse(JSON.stringify(PADRAO)), onde: "cont", min: 65, res: null, sel: null };
   var DADOS = null, A_CARREGAR = null;
@@ -251,7 +272,7 @@
           h += '<button class="pz-m" data-a="mancha" data-m="' + m.id + '"><i style="background:' + CORES[Math.max(0, classe(m.pont))] + '"></i><b>' + esc(m.nomes.slice(0, 2).join(", ") || "—") + "</b> · " + nf(m.okHa) + " ha · " + nf(m.pont) + "/100</button>";
         });
       }
-      h += '<div class="pz-n">' + esc(t("oferta")) + '</div><div class="pz-n">' + esc(t("metodo")) + "</div>";
+      h += '<div class="pz-n">' + esc(t("oferta")) + '</div><div class="pz-n">' + esc(t("metodo")) + (ST.tema !== "bio" ? " " + esc(lg() === "en" ? "Starting profile for this theme, on the same grid; adjust the conditions to your case." : "Perfil de partida deste tema, sobre a mesma malha; ajuste as condições ao seu caso.") : "") + "</div>";
     } else if (ST.passo === 4) {
       var m = ST.res && ST.res.ms.filter(function (x) { return x.id === ST.sel; })[0];
       if (!m) { ST.passo = 3; return pintar(); }
@@ -272,7 +293,7 @@
       det.sort(function (a, b) { return a[0] - b[0]; });
       h += '<div class="pz-n"><b>' + esc(t("det")) + ":</b> " + esc(det.slice(0, 3).map(function (x) { return x[1] + " (" + nf(x[2]) + ")"; }).join("; ")) + "</div>";
       h += '<div class="pz-n"><b>' + esc(t("fontes")) + ":</b> " + esc(DADOS.criterios.filter(function (c) { return (ST.cond[c[0]] || ["i"])[0] !== "i"; }).map(function (c) { return c[2]; }).join(" · ")) + "</div>";
-      h += '<div class="pz-n"><b>' + esc(t("lacunas")) + ":</b> " + esc(lac.length ? lac.join("; ") : "—") + " " + esc(t("esp")) + "</div>";
+      h += '<div class="pz-n"><b>' + esc(t("lacunas")) + ":</b> " + esc((lacunaTema() ? [lacunaTema()] : []).concat(lac).join("; ") || "—") + " " + esc(t("esp")) + "</div>";
       h += '<div class="pz-n">' + esc(t("oferta")) + "</div>";
       h += '<button class="pz-a" data-a="ver">' + esc(t("ver")) + "</button>";
       if (W.__iprAptidao && typeof W.__iprAptidao.regadio === "function") h += '<button class="pz-a" data-a="rega">' + esc(t("pontos")) + "</button>";
@@ -286,7 +307,7 @@
     var a = b.getAttribute("data-a");
     if (a === "fechar") return fechar();
     if (a === "voltar") { ST.passo = Math.max(1, ST.passo - 1); if (ST.passo < 4) ST.sel = null; pintar(); desenhar(); return; }
-    if (a === "tema") { ST.tema = b.getAttribute("data-t"); ST.passo = 2; pintar(); dados().then(pintar, function () { var P = D.getElementById("ipr-pz"); if (P) P.querySelector(".pz-c").innerHTML = '<div class="pz-n">Não foi possível carregar os dados do tema' + (ST.erro ? ': ' + ST.erro : '') + '. <button type="button" class="pz-b" data-a="tema" data-t="' + ST.tema + '">Tentar outra vez</button></div>'; }); return; }
+    if (a === "tema") { ST.tema = b.getAttribute("data-t"); ST.cond = JSON.parse(JSON.stringify(PERFIS[ST.tema] || PADRAO)); ST.passo = 2; pintar(); dados().then(pintar, function () { var P = D.getElementById("ipr-pz"); if (P) P.querySelector(".pz-c").innerHTML = '<div class="pz-n">Não foi possível carregar os dados do tema' + (ST.erro ? ': ' + ST.erro : '') + '. <button type="button" class="pz-b" data-a="tema" data-t="' + ST.tema + '">Tentar outra vez</button></div>'; }); return; }
     if (a === "calcular") { dados().then(function (d) { ST.res = avaliar(d); ST.passo = 3; ST.sel = null; pintar(); desenhar(); var ms = ST.res.ms.filter(function (m) { return m.okHa > 0; }); if (ms.length && ST.onde !== "vis") { var bb = [180, 90, -180, -90]; ms.slice(0, 15).forEach(function (m) { bb = [Math.min(bb[0], m.bb[0]), Math.min(bb[1], m.bb[1]), Math.max(bb[2], m.bb[2]), Math.max(bb[3], m.bb[3])]; }); enquadrar(bb); } }); return; }
     if (a === "mancha") { ST.sel = +b.getAttribute("data-m"); ST.passo = 4; pintar(); desenhar(); var m = ST.res.ms.filter(function (x) { return x.id === ST.sel; })[0]; if (m) enquadrar(m.bb); return; }
     if (a === "ver") { var m2 = ST.res.ms.filter(function (x) { return x.id === ST.sel; })[0]; if (m2) enquadrar(m2.bb); return; }
