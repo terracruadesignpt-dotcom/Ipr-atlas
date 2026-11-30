@@ -192,7 +192,7 @@
     }, i * 60); });
   }
   D.addEventListener("click", function (e) {
-    var b = e.target && e.target.closest && e.target.closest(".ipe-basecam .ipr-pcam-acc button"); if (!b) return;
+    var b = e.target && e.target.closest && e.target.closest(".ipe-basecam .ipr-pcam-acc button"); if (!b || b.closest("#ipr-basecam1130")) return;
     var bc = b.closest(".ipe-basecam"), irmaos = b.parentNode.querySelectorAll("button");
     e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
     todas(bc, b === irmaos[0]);
