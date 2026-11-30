@@ -162,7 +162,8 @@
   /* ---------- 3. Camadas da Base no painel esquerdo ---------- */
   var CSS = "#ipr-basecam1130{margin:0 0 10px;padding:10px 12px;border:1px solid var(--ln2,#383A33);border-radius:10px;background:var(--p2,#232420)}" +
     "#ipr-basecam1130 .ipe-basecam{margin:0}#ipr-basecam1130 h4{margin:0 0 6px!important}#ipr-basecam1130 .ipr-bc-t{font:600 11px/1.3 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu,#C3C5BC);margin:0 0 6px}" +
-    "#ipr-basecam1130 .ipr-bc-t b{color:var(--tx,#F5F4EE);text-transform:none;letter-spacing:0}.ipe-basecam.ipr-bc1130-orig{display:none!important}";
+    "#ipr-basecam1130 .ipr-bc-t b{color:var(--tx,#F5F4EE);text-transform:none;letter-spacing:0}.ipe-basecam.ipr-bc1130-orig{display:none!important}" +
+    "html #ipe-cam.ipr-eng-on>#ipr-basecam1130#ipr-basecam1130#ipr-basecam1130#ipr-basecam1130{display:block!important}";
   /* O bloco já não se muda de sítio (Bernardo, 30/11, 15h34, vídeo: os botões deixavam de ligar e desligar). O app.js trata
      dos cliques pelo cartão do painel direito (ouvinte no próprio painel) e refaz o bloco ali dentro; fora dele os botões
      ficavam mortos e a lista envelhecia. Agora o original fica no cartão, escondido, e à esquerda fica uma cópia que se
@@ -229,7 +230,10 @@
   function camadasEsquerda() {
     // com o modo «O essencial» (ipr-eng-on) só o #ipr-eng fica à vista dentro do #ipe-cam: a caixa vai para dentro dele
     var cam = D.getElementById("ipe-cam"); if (!cam) return;
-    var eng = D.getElementById("ipr-eng"), esq = (cam.classList.contains("ipr-eng-on") && eng && eng.parentNode === cam) ? eng : cam;
+    // Fica sempre directamente no #ipe-cam, no topo, e nunca dentro do #ipr-eng: o «O essencial» (nt1124-engenharia.js)
+    // refaz o #ipr-eng inteiro (innerHTML) a cada camada ligada ou desligada e apagava a caixa (soluços do vídeo de 17h11).
+    // O CSS abaixo mantém-na à vista no modo «O essencial», que esconde os outros filhos do #ipe-cam.
+    var esq = cam;
     // o app.js enche só o primeiro [data-base-cam] do painel com as camadas da Base aberta no mapa (P.actual): é esse o
     // bloco a espelhar; sem ele, o do cartão aberto
     var chip = D.querySelector("#ipe-dir [data-base-cam] [data-base-l], #ipe-proj [data-base-cam] [data-base-l]");
