@@ -180,6 +180,23 @@
     [].forEach.call(c.querySelectorAll("*"), function (x) { [].slice.call(x.attributes).forEach(function (a) { if (/^data-/.test(a.name) && a.name !== "data-bc1130") x.removeAttribute(a.name); }); });
     var velha = caixa.querySelector(".ipe-basecam"); if (velha) caixa.replaceChild(c, velha); else caixa.appendChild(c);
   }
+  /* «Ligar todas» / «Desligar todas» (paineis-camadas.js) guardavam a lista dos botões antes de começar; o app.js refaz a
+     grelha a cada clique, os outros botões ficavam soltos da página e só a primeira camada mudava. Aqui procura-se cada
+     camada outra vez antes de lhe carregar. Vale para o bloco do cartão e para a cópia da esquerda. */
+  function todas(bc, on) {
+    var ks = [].filter.call(bc.querySelectorAll(".ipe-chip[data-base-l]"), function (c) { return c.classList.contains("on") !== on; })
+      .map(function (c) { return c.getAttribute("data-base-l"); });
+    ks.forEach(function (k, i) { setTimeout(function () {
+      var c = bc.querySelector('.ipe-chip[data-base-l="' + k + '"]');
+      if (c && c.classList.contains("on") !== on) try { c.click(); } catch (z) {}
+    }, i * 60); });
+  }
+  D.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest && e.target.closest(".ipe-basecam .ipr-pcam-acc button"); if (!b) return;
+    var bc = b.closest(".ipe-basecam"), irmaos = b.parentNode.querySelectorAll("button");
+    e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
+    todas(bc, b === irmaos[0]);
+  }, true);
   function clicar(e) {
     var b = e.target.closest && e.target.closest("[data-bc1130]"); if (!b || !ORIG) return;
     e.preventDefault(); e.stopPropagation();
