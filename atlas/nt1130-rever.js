@@ -163,6 +163,7 @@
   var CSS = "#ipr-basecam1130{margin:0 0 10px;padding:10px 12px;border:1px solid var(--ln2,#383A33);border-radius:10px;background:var(--p2,#232420)}" +
     "#ipr-basecam1130 .ipe-basecam{margin:0}#ipr-basecam1130 h4{margin:0 0 6px!important}#ipr-basecam1130 .ipr-bc-t{font:600 11px/1.3 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu,#C3C5BC);margin:0 0 6px}" +
     "#ipr-basecam1130 .ipr-bc-t b{color:var(--tx,#F5F4EE);text-transform:none;letter-spacing:0}.ipe-basecam.ipr-bc1130-orig{display:none!important}" +
+    "#ipr-basecam1130 .ipr-bc-longe{opacity:.45}#ipr-basecam1130 .ipr-bc-nota{margin:8px 0 0;font:12px/1.45 Inter,system-ui,sans-serif;color:#C3C5BC}" +
     "html #ipe-cam.ipr-eng-on>#ipr-basecam1130#ipr-basecam1130#ipr-basecam1130#ipr-basecam1130{display:block!important}";
   /* O bloco já não se muda de sítio (Bernardo, 30/11, 15h34, vídeo: os botões deixavam de ligar e desligar). O app.js trata
      dos cliques pelo cartão do painel direito (ouvinte no próprio painel) e refaz o bloco ali dentro; fora dele os botões
@@ -184,6 +185,7 @@
         if (c.textContent !== o.textContent) c.textContent = o.textContent;
         var ap = o.getAttribute("aria-pressed"); if (ap != null && c.getAttribute("aria-pressed") !== ap) c.setAttribute("aria-pressed", ap); });
       var ho = ORIG.querySelector("h4"), hc = velha.querySelector("h4"); if (ho && hc && hc.innerHTML !== ho.innerHTML) hc.innerHTML = ho.innerHTML;
+      longe();
       return;
     }
     var c = ORIG.cloneNode(true); c.classList.remove("ipr-bc1130-orig"); c.removeAttribute("id");
@@ -195,6 +197,7 @@
     [].forEach.call(c.querySelectorAll("*"), function (x) { [].slice.call(x.attributes).forEach(function (a) { if (/^data-/.test(a.name) && a.name !== "data-bc1130") x.removeAttribute(a.name); }); });
     c.setAttribute("data-ass", assinatura(ORIG));
     if (velha) caixa.replaceChild(c, velha); else caixa.appendChild(c);
+    longe();
   }
   /* «Ligar todas» / «Desligar todas» (paineis-camadas.js) guardavam a lista dos botões antes de começar; o app.js refaz a
      grelha a cada clique, os outros botões ficavam soltos da página e só a primeira camada mudava. Aqui procura-se cada
@@ -226,6 +229,26 @@
     [].some.call(bo, function (x, i) { if (chave(x, i) === k) { alvo = x; return true; } return false; });
     if (alvo) alvo.click();
     [60, 400, 1200, 2500].forEach(function (ms) { setTimeout(copiar, ms); });
+  }
+  /* Bernardo (30/11, 18h32, vídeo numa Base de França a 1:25 000): «ligar/desligar as camadas de curvas de nível não está
+     a ser aplicado». As curvas de 0,5 m, 1 m e 2 m da Base só ganham opacidade quando o mapa se aproxima (viz.js, IPRV_CV:
+     0,5 m e 1 m a partir do nível 15,5, 2 m a partir de 14,5), para não fazer uma mancha escura de longe. A essa escala o
+     botão liga a camada mas nada muda no ecrã. Aqui: esses botões ficam esbatidos e com a explicação enquanto o mapa está
+     longe, e aparece uma linha a dizer que é preciso aproximar. */
+  var PERTO = { curvas05: 15.5, curvas1: 15.5, curvas2: 14.5 };
+  function longe() {
+    var caixa = D.getElementById("ipr-basecam1130"), M = W.__ipe && W.__ipe.mapa; if (!caixa || !M || !M.getZoom) return;
+    var z = M.getZoom(), algum = false;
+    [].forEach.call(caixa.querySelectorAll("[data-bc1130^='l:']"), function (b) {
+      var k = b.getAttribute("data-bc1130").slice(2), lim = PERTO[k], l = lim != null && z < lim;
+      b.classList.toggle("ipr-bc-longe", l);
+      if (l) { b.title = "Só se vê com o mapa mais perto: aproxime para ver estas curvas."; if (b.classList.contains("on")) algum = true; }
+      else if (lim != null) b.removeAttribute("title");
+    });
+    var nota = caixa.querySelector(".ipr-bc-nota");
+    if (algum) { if (!nota) { nota = D.createElement("p"); nota.className = "ipr-bc-nota"; caixa.appendChild(nota); } txt(nota, "As curvas de 0,5 m, 1 m e 2 m estão ligadas mas só se desenham com o mapa mais perto. Aproxime o mapa para as ver."); }
+    else if (nota) nota.remove();
+    if (!M.__ipr1130z) { M.__ipr1130z = 1; M.on("zoomend", longe); }
   }
   function camadasEsquerda() {
     // com o modo «O essencial» (ipr-eng-on) só o #ipr-eng fica à vista dentro do #ipe-cam: a caixa vai para dentro dele
@@ -266,6 +289,7 @@
     if (!tit) { tit = D.createElement("p"); tit.className = "ipr-bc-t"; caixa.insertBefore(tit, caixa.firstChild); }
     var h = "Base aberta · <b>" + esc(nome ? nome.textContent : "") + "</b>"; if (tit.getAttribute("data-h") !== h) { tit.setAttribute("data-h", h); tit.innerHTML = h; }
     copiar();
+    longe();
   }
 
   var t = 0;
