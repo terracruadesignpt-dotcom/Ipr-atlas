@@ -11,6 +11,8 @@
    3. «Mover o menu de camadas da base cartográfica para o painel esquerdo»: o bloco «Camadas da Base Cartográfica» da Base
       aberta sai do cartão do painel direito e fica no topo do painel esquerdo das camadas, para se ligarem e desligarem
       camadas com a lista de verificação aberta à direita. Continua o mesmo bloco (os botões funcionam como antes).
+   30/11, 15h34 (resposta do Bernardo): ordem por omissão da mais antiga para a mais recente, com botão para trocar; e o
+   bloco das camadas à esquerda passa a ser uma cópia ligada ao original (os botões do bloco mudado de sítio não funcionavam).
    Desligar: ?rv1130=0 ou localStorage ipr_rv1130_off = 1. */
 (function () {
   "use strict";
@@ -19,7 +21,10 @@
   if (W.__iprRv1130) return; W.__iprRv1130 = 1;
 
   function num(x) { var n = parseInt(String((x && (x.encomenda || x.id)) || x || "").replace(/\D/g, ""), 10); return isNaN(n) ? 0 : n; }
-  function recentes(a, b) { return num(b) - num(a); }
+  // Ordem (Bernardo, 30/11, 15h34: «gostaria que a mais antiga aparecesse no topo. Melhor, podia ter um botão»):
+  // por omissão da mais antiga para a mais recente; o botão «Ordem» troca e fica lembrado neste navegador (ipr_rv_ordem).
+  function ordemRec() { try { return W.localStorage.getItem("ipr_rv_ordem") === "recentes"; } catch (e) { return false; } }
+  function recentes(a, b) { return ordemRec() ? num(b) - num(a) : num(a) - num(b); }
 
   /* ---------- 2. Ordem: a resposta de meus-mapas chega já ordenada ---------- */
   var ULT = null; // última resposta de meus-mapas (para contar)
@@ -98,7 +103,7 @@
         var tem = {}; [].forEach.call(cards, function (c) { tem[c.getAttribute("data-rv")] = c; });
         L.forEach(function (e) { if (!tem[e.id]) { var t = D.createElement("div"); t.innerHTML = cartao(e); tem[e.id] = t.firstChild; } });
         var pai = (cards[0] && cards[0].parentNode) || p, ref = lote && lote.parentNode === pai ? lote : null;
-        var ordem = Object.keys(tem).sort(function (a, b) { return +b - +a; });
+        var ordem = Object.keys(tem).sort(function (a, b) { return recentes(+a, +b); });
         var mexe = ordem.some(function (id, i) { return pai.querySelectorAll(".ipc-rv[data-rv]")[i] !== tem[id]; });
         if (mexe) ordem.forEach(function (id) { pai.insertBefore(tem[id], ref); });
         txt(p.querySelector(".ipc-rv-n"), ns);
@@ -121,35 +126,93 @@
         var cs = [].filter.call(c.children, function (x) { return x.classList && x.classList.contains("ipe-card"); });
         var rv = cs.filter(function (x) { return x.classList.contains("tcd737-sim") || x.querySelector(".ipe-rv"); });
         if (rv.length < 2) return;
-        var ord = rv.slice().sort(function (a, b) { return num(b.getAttribute("data-ec-id") || b.querySelector("[data-entregar]") && b.querySelector("[data-entregar]").getAttribute("data-entregar")) - num(a.getAttribute("data-ec-id") || a.querySelector("[data-entregar]") && a.querySelector("[data-entregar]").getAttribute("data-entregar")); });
+        function idc(x) { var b = x.querySelector("[data-entregar]"); return num(x.getAttribute("data-ec-id") || (b && b.getAttribute("data-entregar")) || x.getAttribute("data-id")); }
+        var ord = rv.slice().sort(function (a, b) { return recentes(idc(a), idc(b)); });
         if (ord.some(function (x, i) { return rv[i] !== x; })) { var ancora = rv[0]; ord.forEach(function (x) { c.insertBefore(x, ancora); ancora = x.nextSibling; }); }
+        // quando a lista usa a propriedade CSS «order» (projectos-grupos.js), acertar também essa
+        var os = rv.map(function (x) { return x.style.order; }).filter(function (v) { return v !== ""; });
+        if (os.length === rv.length) { os = os.map(Number).sort(function (a, b) { return a - b; }); ord.forEach(function (x, i) { if (x.style.order !== String(os[i])) x.style.order = os[i]; }); }
       });
+      botoesOrdem();
     } catch (e) {}
     aAcertar = false;
+  }
+
+  function botaoOrdem() {
+    var b = D.createElement("button"); b.type = "button"; b.className = "ipr-rv-ord1130";
+    ["click", "mousedown", "pointerdown", "touchstart"].forEach(function (v) { b.addEventListener(v, function (e) { e.stopPropagation(); if (v === "click") { e.preventDefault(); trocar(); } }); });
+    return b;
+  }
+  function rotulo(b) { txt(b, ordemRec() ? "Mais recentes primeiro ⇅" : "Mais antigas primeiro ⇅"); b.title = "Trocar a ordem das Bases para rever"; }
+  function trocar() {
+    try { W.localStorage.setItem("ipr_rv_ordem", ordemRec() ? "antigas" : "recentes"); } catch (e) {}
+    acertar();
+  }
+  function botoesOrdem() {
+    if (!D.getElementById("ipr-rvo1130-css")) { var st = D.createElement("style"); st.id = "ipr-rvo1130-css";
+      st.textContent = ".ipr-rv-ord1130{margin-left:8px;padding:1px 7px;font:500 10.5px/1.5 'IBM Plex Mono',monospace;letter-spacing:.04em;text-transform:none;color:#C3C5BC;background:transparent;border:1px solid #383A33;border-radius:2px;cursor:pointer;vertical-align:middle}.ipr-rv-ord1130:hover{color:#94BE39;border-color:#94BE39}";
+      D.head.appendChild(st); }
+    var alvos = [];
+    [].forEach.call(D.querySelectorAll("#ipe-proj h3.ipe-h, .ipe-pane h3.ipe-h"), function (h) { if (/^\s*Para rever/i.test(h.textContent)) alvos.push(h); });
+    [].forEach.call(D.querySelectorAll(".ipc-rv-n"), function (n) { if (n.parentNode) alvos.push(n.parentNode); });
+    [].forEach.call(D.querySelectorAll("#ipe-dir *"), function (el) { if (!el.children.length && /^\s*PARA REVER:?\s*\d+\s*$/i.test(el.textContent) && el.parentNode && el.parentNode.children.length <= 3) alvos.push(el.parentNode); });
+    alvos.forEach(function (h) { var b = h.querySelector(":scope > .ipr-rv-ord1130"); if (!b) { b = botaoOrdem(); h.appendChild(b); } rotulo(b); });
   }
 
   /* ---------- 3. Camadas da Base no painel esquerdo ---------- */
   var CSS = "#ipr-basecam1130{margin:0 0 10px;padding:10px 12px;border:1px solid var(--ln2,#383A33);border-radius:10px;background:var(--p2,#232420)}" +
     "#ipr-basecam1130 .ipe-basecam{margin:0}#ipr-basecam1130 h4{margin:0 0 6px!important}#ipr-basecam1130 .ipr-bc-t{font:600 11px/1.3 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu,#C3C5BC);margin:0 0 6px}" +
-    "#ipr-basecam1130 .ipr-bc-t b{color:var(--tx,#F5F4EE);text-transform:none;letter-spacing:0}";
+    "#ipr-basecam1130 .ipr-bc-t b{color:var(--tx,#F5F4EE);text-transform:none;letter-spacing:0}.ipe-basecam.ipr-bc1130-orig{display:none!important}";
+  /* O bloco já não se muda de sítio (Bernardo, 30/11, 15h34, vídeo: os botões deixavam de ligar e desligar). O app.js trata
+     dos cliques pelo cartão do painel direito (ouvinte no próprio painel) e refaz o bloco ali dentro; fora dele os botões
+     ficavam mortos e a lista envelhecia. Agora o original fica no cartão, escondido, e à esquerda fica uma cópia que se
+     refaz sempre que o original muda; cada clique na cópia carrega no botão correspondente do original. */
+  var ORIG = null, OBS = null;
+  function chave(b, i) { return b.getAttribute("data-base-l") ? "l:" + b.getAttribute("data-base-l") : "i:" + i; }
+  function copiar() {
+    var caixa = D.getElementById("ipr-basecam1130"); if (!caixa || !ORIG) return;
+    var c = ORIG.cloneNode(true); c.classList.remove("ipr-bc1130-orig"); c.removeAttribute("id");
+    [].forEach.call(c.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
+    var bo = ORIG.querySelectorAll("button"), bc = c.querySelectorAll("button");
+    [].forEach.call(bc, function (b, i) { b.setAttribute("data-bc1130", chave(bo[i] || b, i)); });
+    var velha = caixa.querySelector(".ipe-basecam"); if (velha) caixa.replaceChild(c, velha); else caixa.appendChild(c);
+  }
+  function clicar(e) {
+    var b = e.target.closest && e.target.closest("[data-bc1130]"); if (!b || !ORIG) return;
+    e.preventDefault(); e.stopPropagation();
+    var k = b.getAttribute("data-bc1130"), alvo = null, bo = ORIG.querySelectorAll("button");
+    [].some.call(bo, function (x, i) { if (chave(x, i) === k) { alvo = x; return true; } return false; });
+    if (alvo) alvo.click();
+    setTimeout(copiar, 60);
+  }
   function camadasEsquerda() {
     // com o modo «O essencial» (ipr-eng-on) só o #ipr-eng fica à vista dentro do #ipe-cam: a caixa vai para dentro dele
     var cam = D.getElementById("ipe-cam"); if (!cam) return;
     var eng = D.getElementById("ipr-eng"), esq = (cam.classList.contains("ipr-eng-on") && eng && eng.parentNode === cam) ? eng : cam;
-    var aberta = D.querySelector("#ipe-dir .ipe-card.on .ipe-basecam, #ipe-proj .ipe-card.on .ipe-basecam");
+    // o app.js enche só o primeiro [data-base-cam] do painel com as camadas da Base aberta no mapa (P.actual): é esse o
+    // bloco a espelhar; sem ele, o do cartão aberto
+    var chip = D.querySelector("#ipe-dir [data-base-cam] [data-base-l], #ipe-proj [data-base-cam] [data-base-l]");
+    var aberta = (chip && chip.closest(".ipe-basecam")) || D.querySelector("#ipe-dir .ipe-card.on .ipe-basecam, #ipe-proj .ipe-card.on .ipe-basecam");
     var caixa = D.getElementById("ipr-basecam1130");
-    if (!aberta) { if (caixa && !caixa.querySelector(".ipe-basecam [data-base-cam] *")) caixa.remove(); return; }
+    if (aberta !== ORIG) {
+      if (ORIG) ORIG.classList.remove("ipr-bc1130-orig");
+      if (OBS) { OBS.disconnect(); OBS = null; }
+      ORIG = aberta || null;
+      if (ORIG) { ORIG.classList.add("ipr-bc1130-orig");
+        try { OBS = new MutationObserver(function () { clearTimeout(OBS.t); OBS.t = setTimeout(copiar, 30); }); OBS.observe(ORIG, { childList: true, subtree: true, attributes: true, characterData: true }); } catch (e) {} }
+    }
+    if (!ORIG) { if (caixa) caixa.remove(); return; }
     if (!D.getElementById("ipr-bc1130-css")) { var s = D.createElement("style"); s.id = "ipr-bc1130-css"; s.textContent = CSS; D.head.appendChild(s); }
-    if (!caixa) { caixa = D.createElement("section"); caixa.id = "ipr-basecam1130"; }
+    if (!caixa) { caixa = D.createElement("section"); caixa.id = "ipr-basecam1130"; caixa.addEventListener("click", clicar, true); }
     if (caixa.parentNode !== esq || esq.firstChild !== caixa) esq.insertBefore(caixa, esq.firstChild);
     if (getComputedStyle(caixa).display === "none" && esq !== cam.parentNode) { var alt = cam.parentNode; alt.insertBefore(caixa, cam); }
-    var card = aberta.closest(".ipe-card"), nome = card && card.querySelector(".ipe-ct strong");
+    var E = W.__ipe && W.__ipe.estado, act = E && E.actual;
+    var card = ORIG.closest(".ipe-card"), nome = card && card.querySelector(".ipe-ct strong");
+    nome = (act && (act.local || act.nome)) ? { textContent: act.local || act.nome } : nome;
     var tit = caixa.querySelector(".ipr-bc-t");
-    if (!tit) { tit = D.createElement("p"); tit.className = "ipr-bc-t"; caixa.appendChild(tit); }
-    tit.innerHTML = "Base aberta · <b>" + esc(nome ? nome.textContent : "") + "</b>";
-    var antiga = caixa.querySelector(".ipe-basecam");
-    if (antiga && antiga !== aberta) antiga.remove();
-    if (aberta.parentNode !== caixa) caixa.appendChild(aberta);
+    if (!tit) { tit = D.createElement("p"); tit.className = "ipr-bc-t"; caixa.insertBefore(tit, caixa.firstChild); }
+    var h = "Base aberta · <b>" + esc(nome ? nome.textContent : "") + "</b>"; if (tit.innerHTML !== h) tit.innerHTML = h;
+    copiar();
   }
 
   var t = 0;
