@@ -25,7 +25,11 @@
     sgifr_linhas: 1, srup_rede_viaria: 1, srup_rede_ferroviaria: 1, srup_marcos_geod: 1, srup_arvores_point: 1, srup_defesa_militar: 1 };
   // 25/11/2026 (Nuno: «quando tiver tudo copiado para nós, começa logo a servir»): colecções cujas PMTiles estão a ser feitas.
   // Ao arrancar, pergunta ao depósito se a PMTiles já existe; se sim, passa a servir dela. Até lá ficam pelos mosaicos guardados.
-  var LOGO = ["sgifr_areas", "sgifr_pontos", "distritos", "municipios", "freguesias", "toponimia", "cos2025v1", "cos2018v4", "srup_perigosidade_inc_rural", "cadastro", "altimetria_curvas_nivel", "altimetria_pontos"];
+  var LOGO = ["sgifr_areas", "sgifr_pontos", "distritos", "municipios", "freguesias", "toponimia", "cos2025v1", "cos2018v4", "srup_perigosidade_inc_rural", "altimetria_curvas_nivel", "altimetria_pontos"];
+  // 30/11/2026 (Nuno: «no iPad não me aparece o cadastro em Almodóvar e no iPhone sim»): a cadastro.pmtiles de 25/11 está
+  // incompleta (em Almodóvar não tem nenhum prédio, e a DGT tem). Quando a pergunta ao depósito respondia antes de a camada
+  // entrar (iPad, computador), o Atlas passava a servir dela e o cadastro sumia; no iPhone, mais lento, ficava pelos mosaicos
+  // da DGT e aparecia. O cadastro sai desta lista até a PMTiles ser refeita e verificada.
   LOGO.forEach(function (c) {
     if (PROPRIAS[c]) return;
     try { fetch(BASE + c + ".pmtiles", { method: "HEAD", credentials: "omit" }).then(function (r) { if (r.ok && +(r.headers.get("content-length") || 0) > 1000) PROPRIAS[c] = 1; }).catch(function () {}); } catch (e) {}
