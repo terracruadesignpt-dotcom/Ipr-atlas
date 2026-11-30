@@ -133,13 +133,16 @@
     "#ipr-basecam1130 .ipe-basecam{margin:0}#ipr-basecam1130 h4{margin:0 0 6px!important}#ipr-basecam1130 .ipr-bc-t{font:600 11px/1.3 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu,#C3C5BC);margin:0 0 6px}" +
     "#ipr-basecam1130 .ipr-bc-t b{color:var(--tx,#F5F4EE);text-transform:none;letter-spacing:0}";
   function camadasEsquerda() {
-    var esq = D.getElementById("ipe-cam"); if (!esq) return;
+    // com o modo «O essencial» (ipr-eng-on) só o #ipr-eng fica à vista dentro do #ipe-cam: a caixa vai para dentro dele
+    var cam = D.getElementById("ipe-cam"); if (!cam) return;
+    var eng = D.getElementById("ipr-eng"), esq = (cam.classList.contains("ipr-eng-on") && eng && eng.parentNode === cam) ? eng : cam;
     var aberta = D.querySelector("#ipe-dir .ipe-card.on .ipe-basecam, #ipe-proj .ipe-card.on .ipe-basecam");
     var caixa = D.getElementById("ipr-basecam1130");
     if (!aberta) { if (caixa && !caixa.querySelector(".ipe-basecam [data-base-cam] *")) caixa.remove(); return; }
     if (!D.getElementById("ipr-bc1130-css")) { var s = D.createElement("style"); s.id = "ipr-bc1130-css"; s.textContent = CSS; D.head.appendChild(s); }
     if (!caixa) { caixa = D.createElement("section"); caixa.id = "ipr-basecam1130"; }
     if (caixa.parentNode !== esq || esq.firstChild !== caixa) esq.insertBefore(caixa, esq.firstChild);
+    if (getComputedStyle(caixa).display === "none" && esq !== cam.parentNode) { var alt = cam.parentNode; alt.insertBefore(caixa, cam); }
     var card = aberta.closest(".ipe-card"), nome = card && card.querySelector(".ipe-ct strong");
     var tit = caixa.querySelector(".ipr-bc-t");
     if (!tit) { tit = D.createElement("p"); tit.className = "ipr-bc-t"; caixa.appendChild(tit); }
