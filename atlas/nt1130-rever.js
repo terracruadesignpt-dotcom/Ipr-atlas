@@ -175,6 +175,9 @@
     [].forEach.call(c.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
     var bo = ORIG.querySelectorAll("button"), bc = c.querySelectorAll("button");
     [].forEach.call(bc, function (b, i) { b.setAttribute("data-bc1130", chave(bo[i] || b, i)); });
+    // a cópia não pode ter os atributos que o app.js procura: o V() enche o primeiro [data-base-cam] da página e o ouvinte
+    // geral apanha [data-base-l]; com eles, o clique contava duas vezes (liga e desliga) e o estado ia para a cópia
+    [].forEach.call(c.querySelectorAll("*"), function (x) { [].slice.call(x.attributes).forEach(function (a) { if (/^data-/.test(a.name) && a.name !== "data-bc1130") x.removeAttribute(a.name); }); });
     var velha = caixa.querySelector(".ipe-basecam"); if (velha) caixa.replaceChild(c, velha); else caixa.appendChild(c);
   }
   function clicar(e) {
