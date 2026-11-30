@@ -1,3 +1,5 @@
+/* nt1130: carrega o nt1130-rever.js da mesma origem */
+(function(){try{var c=document.currentScript&&document.currentScript.src;if(!c||window.__iprRv1130Load)return;window.__iprRv1130Load=1;var s=document.createElement("script");s.src=c.replace(/nt1128-procurar-etiquetas\.js.*$/,"nt1130-rever.js");s.defer=true;document.head.appendChild(s);}catch(e){}})();
 /* IPR Atlas · procurar sem picuinhices, botão «Ir», artigo e secção no mapa, e nunca sair do Atlas (Nuno, 28/11/2026, 20h04 a 20h08).
  *
  *  1. Etiqueta em cada parcela do cadastro (zoom 15,5 para cima): «art. 208 · sec. O» quando a freguesia já tem as secções
