@@ -1,0 +1,58 @@
+{
+  "dico": "0510",
+  "municipio": "Vila de Rei",
+  "fonte": "Republicação do Regulamento do PDM de Vila de Rei (versão consolidada após a alteração por adaptação), enviada pela Câmara Municipal com o ofício n.º 5517 de 30/11/2026, proc. 2026/950.20.001/253 (informação técnica n.º 6353/2026)",
+  "recebido": "2026-11-30",
+  "estado_revisao": "Revisão do PDM em curso: carta da REN bruta validada pelas entidades; segue-se a exclusão das áreas urbanas e os restantes elementos, para conferência procedimental e aprovação pela Assembleia Municipal. Sem data de discussão pública.",
+  "aviso": "Leitura informativa. A decisão cabe à Câmara Municipal; REN, RAN e domínio público hídrico prevalecem (art. 6.º, n.º 4).",
+  "gerais_rustico": {
+    "habitacao_isolada": {
+      "artigo": "16.º",
+      "destaque": "parcela destacada ≥ 4000 m², contígua a via pavimentada com electricidade e água; parcela sobrante com a área mínima de cultura; IUS máx. 0,10",
+      "outros_casos": "parcela ≥ 5000 m²; IUS máx. 0,02",
+      "altura": "6,5 m e 2 pisos",
+      "fogos": 1,
+      "notas": "critérios de prevenção de incêndios florestais no licenciamento"
+    },
+    "agropecuaria": { "artigo": "17.º", "ius": 0.15, "implantacao_max_m2": 2000, "altura": "3,5 m e 1 piso", "afastamento_habitacao_m": 200 },
+    "infraestruturas": { "artigo": "15.º, n.º 3", "texto": "acesso, água, esgotos e electricidade por sistema autónomo a cargo do interessado, salvo se pagar a extensão das redes" },
+    "sucata_residuos": { "artigo": "15.º, n.º 2", "texto": "a mais de 500 m dos perímetros urbanos e 50 m das vias; murados" }
+  },
+  "categorias": {
+    "espacos agricolas producao": { "artigo": "19.º", "regime": "regime da RAN; fora da RAN, as condições da lei para utilizações não agrícolas na RAN", "edificacao": "arts. 15.º a 17.º" },
+    "espacos agricolas uso ou aptidao agricola": { "artigo": "20.º", "usos": ["habitação", "apoio agrícola", "turismo rural", "turismo de habitação", "agroturismo", "interesse público"], "edificacao": "arts. 15.º a 17.º" },
+    "espaco agricola e florestal": { "artigo": "21.º", "usos": ["habitação", "apoio agrícola", "turismo rural", "turismo de habitação", "agroturismo", "interesse público"], "edificacao": "arts. 15.º a 17.º" },
+    "espacos florestais producao": { "artigo": "22.º e 23.º", "usos": ["habitação", "apoio agrícola", "turismo rural", "turismo de habitação", "agroturismo", "apoio agro-florestal", "vigilância de incêndios", "interesse público"], "edificacao": "arts. 15.º a 17.º" },
+    "espacos florestais producao condicionada": { "artigo": "22.º e 24.º", "usos": "como em produção", "floresta": "≥ 30 % do novo povoamento em folhosas autóctones" },
+    "espacos florestais reconversao": { "artigo": "22.º e 25.º", "usos": "como em produção", "floresta": "≥ 50 % do novo povoamento em folhosas autóctones" },
+    "espacos florestais recuperacao": { "artigo": "22.º e 26.º", "usos": "como em produção", "floresta": "restabelecer o coberto com espécies autóctones ou pioneiras" },
+    "espacos florestais proteccao": { "artigo": "27.º", "edificacao": "proibida, salvo vigilância e combate a incêndios" },
+    "espacos naturais salvaguarda biofisica": { "artigo": "29.º", "edificacao": "proibida, salvo interesse público inquestionável; recuperação do existente com projecto", "altura": "3,5 m e 1 piso" },
+    "espacos naturais vocacao recreativa": { "artigo": "30.º", "condicao": "só com plano de pormenor eficaz", "densidade_fogos_ha": 1, "ius": 0.1, "iis": 0.05 },
+    "espaco urbano": { "artigo": "37.º, 39.º e 40.º", "quadro": "1", "profundidade_max_m": 12 },
+    "espaco urbanizavel": { "artigo": "37.º e 41.º", "quadro": "1", "condicao": "plano de pormenor ou loteamento" },
+    "aglomerado rural": { "artigo": "37.º e 42.º", "densidade_fogos_ha": 20, "iis": 0.2, "ius": 0.4, "altura": "6,5 m e 2 pisos", "profundidade_max_m": 12 },
+    "espaco industrial proposto": { "artigo": "47.º", "ocupacao_max": 0.6, "altura_max_m": 10, "afastamentos_m": { "via": 10, "limites": 5 }, "verde_min": 0.1, "permeavel_min": 0.2 },
+    "verde urbano": { "artigo": "43.º e 44.º", "edificacao": "proibida, salvo recreio e lazer ou interesse municipal" },
+    "verde de proteccao": { "artigo": "43.º e 44.º", "edificacao": "proibida, salvo recreio e lazer ou interesse municipal" }
+  },
+  "quadro_1": {
+    "I · Vila de Rei": { "densidade_fogos_ha": 50, "iis": 0.3, "ius": 1.0, "altura_m": 9, "pisos": 3 },
+    "II · Fundada": { "densidade_fogos_ha": 40, "iis": 0.3, "ius": 0.75, "altura_m": 9, "pisos": 3 },
+    "III · São João do Peso": { "densidade_fogos_ha": 30, "iis": 0.2, "ius": 0.5, "altura_m": 9, "pisos": 3 },
+    "aglomerados rurais": { "densidade_fogos_ha": 20, "iis": 0.2, "ius": 0.4, "altura_m": 6.5, "pisos": 2 }
+  },
+  "albufeira_castelo_do_bode": {
+    "artigo": "57.º a 69.º (capítulo VIII), prevalece sobre os anteriores",
+    "zona_protecao_m": 500,
+    "zona_reservada_m": 50,
+    "npa_m": 121.5,
+    "uso_agricola_florestal_e_protecao": "sem construções novas; ampliação do existente até +25 m² de área de construção, sem aumentar a cércea",
+    "interdito": ["pecuária", "indústria fora das zonas urbanas", "extracção de inertes", "mobilização do solo fora das curvas de nível", "novos acessos fora das áreas urbanas e turísticas, salvo agrícolas e florestais não regularizados"],
+    "saneamento": "fossas estanques ≥ 25 m³ na faixa dos 150 m; fora dela, estanques ou séticas com poço absorvente após ensaio de permeabilidade",
+    "turismo": "novos empreendimentos só nas áreas turísticas delimitadas; 30 hab/ha; 2 pisos (3 em hotéis); TER novo só por recuperação do existente"
+  },
+  "captacoes": { "artigo": "54.º", "protecao_proxima_m": 50, "protecao_distancia_m": 200, "linhas_de_agua_montante_m": 400 },
+  "outras_faixas": { "artigo": "52.º", "etar_e_residuos_m": 200, "reservatorios_m": 15 },
+  "patrimonio": { "artigo": "11.º", "imovel_em_vias_de_classificacao": "Arco-túnel da Travessa do Arco", "protecao_m": 50 }
+}
