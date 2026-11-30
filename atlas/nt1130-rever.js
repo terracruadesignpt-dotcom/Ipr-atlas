@@ -213,8 +213,14 @@
     todas(bc, b === irmaos[0]);
   }, true);
   function clicar(e) {
-    var b = e.target.closest && e.target.closest("[data-bc1130]"); if (!b || !ORIG) return;
+    var b = e.target.closest && e.target.closest("[data-bc1130]"); if (!b) return;
     e.preventDefault(); e.stopPropagation();
+    if (!ORIG || !ORIG.isConnected) {
+      // o cartão está a ser refeito: liga ou desliga directamente no mapa, pelo mesmo caminho do app.js
+      var k0 = b.getAttribute("data-bc1130"), v = W.__ipe && W.__ipe.viz;
+      if (/^l:/.test(k0) && v && v.ligar && v.activas) { var id = "l_" + k0.slice(2), on = v.activas().indexOf(id) < 0; v.ligar(id, on); b.classList.toggle("on", on); }
+      return;
+    }
     var k = b.getAttribute("data-bc1130"), alvo = null, bo = ORIG.querySelectorAll("button");
     [].some.call(bo, function (x, i) { if (chave(x, i) === k) { alvo = x; return true; } return false; });
     if (alvo) alvo.click();
