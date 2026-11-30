@@ -203,7 +203,7 @@
     var k = b.getAttribute("data-bc1130"), alvo = null, bo = ORIG.querySelectorAll("button");
     [].some.call(bo, function (x, i) { if (chave(x, i) === k) { alvo = x; return true; } return false; });
     if (alvo) alvo.click();
-    setTimeout(copiar, 60);
+    [60, 400, 1200, 2500].forEach(function (ms) { setTimeout(copiar, ms); });
   }
   function camadasEsquerda() {
     // com o modo «O essencial» (ipr-eng-on) só o #ipr-eng fica à vista dentro do #ipe-cam: a caixa vai para dentro dele
@@ -219,7 +219,7 @@
       if (OBS) { OBS.disconnect(); OBS = null; }
       ORIG = aberta || null;
       if (ORIG) { ORIG.classList.add("ipr-bc1130-orig");
-        try { OBS = new MutationObserver(function () { clearTimeout(OBS.t); OBS.t = setTimeout(copiar, 30); }); OBS.observe(ORIG, { childList: true, subtree: true, attributes: true, characterData: true }); } catch (e) {} }
+        try { OBS = new MutationObserver(function () { if (!OBS.t) OBS.t = setTimeout(function () { OBS.t = 0; copiar(); }, 30); }); OBS.observe(ORIG, { childList: true, subtree: true, attributes: true, characterData: true }); } catch (e) {} }
     }
     if (!ORIG) { if (caixa) caixa.remove(); return; }
     if (!D.getElementById("ipr-bc1130-css")) { var s = D.createElement("style"); s.id = "ipr-bc1130-css"; s.textContent = CSS; D.head.appendChild(s); }
