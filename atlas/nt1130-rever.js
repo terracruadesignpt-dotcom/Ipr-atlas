@@ -237,7 +237,10 @@
         try { OBS = new MutationObserver(function () { if (!OBS.t) OBS.t = setTimeout(function () { OBS.t = 0; copiar(); }, 30); }); OBS.observe(ORIG, { childList: true, subtree: true, attributes: true, characterData: true }); } catch (e) {} }
     }
     // o app.js refaz os cartões a cada clique: o original some por instantes. A caixa só sai se ficar sem Base 2 s seguidos.
-    if (!ORIG) { if (caixa && !caixa.__sai) caixa.__sai = setTimeout(function () { caixa.__sai = 0; if (!ORIG) caixa.remove(); }, 2000); return; }
+    // (vídeo do Bernardo, 16h45: a caixa sumia 2 a 3 s depois de cada clique, enquanto o cartão era refeito). Enquanto há
+    // uma Base aberta no mapa a caixa fica, com a última cópia; só sai quando não há Base aberta.
+    var EA = W.__ipe && W.__ipe.estado, haBase = !!(EA && EA.actual);
+    if (!ORIG) { if (caixa && !haBase && !caixa.__sai) caixa.__sai = setTimeout(function () { caixa.__sai = 0; var E2 = W.__ipe && W.__ipe.estado; if (!ORIG && !(E2 && E2.actual)) caixa.remove(); }, 2000); return; }
     if (caixa && caixa.__sai) { clearTimeout(caixa.__sai); caixa.__sai = 0; }
     if (!D.getElementById("ipr-bc1130-css")) { var s = D.createElement("style"); s.id = "ipr-bc1130-css"; s.textContent = CSS; D.head.appendChild(s); }
     if (!caixa) { caixa = D.createElement("section"); caixa.id = "ipr-basecam1130"; caixa.addEventListener("click", clicar, true); }
