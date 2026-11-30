@@ -169,16 +169,31 @@
      refaz sempre que o original muda; cada clique na cópia carrega no botão correspondente do original. */
   var ORIG = null, OBS = null;
   function chave(b, i) { return b.getAttribute("data-base-l") ? "l:" + b.getAttribute("data-base-l") : "i:" + i; }
+  // Acerta a cópia no lugar (só classes, texto e aria dos botões); refaz tudo só quando muda a lista de botões. Refazer a
+  // cada mudança fazia o painel esquerdo dar soluços e saltar (Bernardo, 30/11, 16h49).
+  function assinatura(x) { return [].map.call(x.querySelectorAll("button"), function (b, i) { return chave(b, i); }).join("|") + "#" + x.querySelectorAll("p").length; }
   function copiar() {
     var caixa = D.getElementById("ipr-basecam1130"); if (!caixa || !ORIG) return;
+    var velha = caixa.querySelector(".ipe-basecam");
+    var bo = ORIG.querySelectorAll("button");
+    if (velha && velha.getAttribute("data-ass") === assinatura(ORIG)) {
+      var bc = velha.querySelectorAll("button");
+      [].forEach.call(bo, function (o, i) { var c = bc[i]; if (!c) return;
+        if (c.className !== o.className) c.className = o.className;
+        if (c.textContent !== o.textContent) c.textContent = o.textContent;
+        var ap = o.getAttribute("aria-pressed"); if (ap != null && c.getAttribute("aria-pressed") !== ap) c.setAttribute("aria-pressed", ap); });
+      var ho = ORIG.querySelector("h4"), hc = velha.querySelector("h4"); if (ho && hc && hc.innerHTML !== ho.innerHTML) hc.innerHTML = ho.innerHTML;
+      return;
+    }
     var c = ORIG.cloneNode(true); c.classList.remove("ipr-bc1130-orig"); c.removeAttribute("id");
     [].forEach.call(c.querySelectorAll("[id]"), function (x) { x.removeAttribute("id"); });
-    var bo = ORIG.querySelectorAll("button"), bc = c.querySelectorAll("button");
-    [].forEach.call(bc, function (b, i) { b.setAttribute("data-bc1130", chave(bo[i] || b, i)); });
+    var bcn = c.querySelectorAll("button");
+    [].forEach.call(bcn, function (b, i) { b.setAttribute("data-bc1130", chave(bo[i] || b, i)); });
     // a cópia não pode ter os atributos que o app.js procura: o V() enche o primeiro [data-base-cam] da página e o ouvinte
     // geral apanha [data-base-l]; com eles, o clique contava duas vezes (liga e desliga) e o estado ia para a cópia
     [].forEach.call(c.querySelectorAll("*"), function (x) { [].slice.call(x.attributes).forEach(function (a) { if (/^data-/.test(a.name) && a.name !== "data-bc1130") x.removeAttribute(a.name); }); });
-    var velha = caixa.querySelector(".ipe-basecam"); if (velha) caixa.replaceChild(c, velha); else caixa.appendChild(c);
+    c.setAttribute("data-ass", assinatura(ORIG));
+    if (velha) caixa.replaceChild(c, velha); else caixa.appendChild(c);
   }
   /* «Ligar todas» / «Desligar todas» (paineis-camadas.js) guardavam a lista dos botões antes de começar; o app.js refaz a
      grelha a cada clique, os outros botões ficavam soltos da página e só a primeira camada mudava. Aqui procura-se cada
@@ -221,17 +236,22 @@
       if (ORIG) { ORIG.classList.add("ipr-bc1130-orig");
         try { OBS = new MutationObserver(function () { if (!OBS.t) OBS.t = setTimeout(function () { OBS.t = 0; copiar(); }, 30); }); OBS.observe(ORIG, { childList: true, subtree: true, attributes: true, characterData: true }); } catch (e) {} }
     }
-    if (!ORIG) { if (caixa) caixa.remove(); return; }
+    // o app.js refaz os cartões a cada clique: o original some por instantes. A caixa só sai se ficar sem Base 2 s seguidos.
+    if (!ORIG) { if (caixa && !caixa.__sai) caixa.__sai = setTimeout(function () { caixa.__sai = 0; if (!ORIG) caixa.remove(); }, 2000); return; }
+    if (caixa && caixa.__sai) { clearTimeout(caixa.__sai); caixa.__sai = 0; }
     if (!D.getElementById("ipr-bc1130-css")) { var s = D.createElement("style"); s.id = "ipr-bc1130-css"; s.textContent = CSS; D.head.appendChild(s); }
     if (!caixa) { caixa = D.createElement("section"); caixa.id = "ipr-basecam1130"; caixa.addEventListener("click", clicar, true); }
-    if (caixa.parentNode !== esq || esq.firstChild !== caixa) esq.insertBefore(caixa, esq.firstChild);
-    if (getComputedStyle(caixa).display === "none" && esq !== cam.parentNode) { var alt = cam.parentNode; alt.insertBefore(caixa, cam); }
+    // só se mexe na caixa quando não está num sítio bom (mexer a cada volta fazia-a piscar)
+    var noAlt = caixa.parentNode === cam.parentNode && caixa.nextSibling === cam;
+    var noEsq = caixa.parentNode === esq && esq.firstChild === caixa;
+    if (!noAlt && !noEsq) { esq.insertBefore(caixa, esq.firstChild); noEsq = true; }
+    if (noEsq && getComputedStyle(caixa).display === "none" && esq !== cam.parentNode) cam.parentNode.insertBefore(caixa, cam);
     var E = W.__ipe && W.__ipe.estado, act = E && E.actual;
     var card = ORIG.closest(".ipe-card"), nome = card && card.querySelector(".ipe-ct strong");
     nome = (act && (act.local || act.nome)) ? { textContent: act.local || act.nome } : nome;
     var tit = caixa.querySelector(".ipr-bc-t");
     if (!tit) { tit = D.createElement("p"); tit.className = "ipr-bc-t"; caixa.insertBefore(tit, caixa.firstChild); }
-    var h = "Base aberta · <b>" + esc(nome ? nome.textContent : "") + "</b>"; if (tit.innerHTML !== h) tit.innerHTML = h;
+    var h = "Base aberta · <b>" + esc(nome ? nome.textContent : "") + "</b>"; if (tit.getAttribute("data-h") !== h) { tit.setAttribute("data-h", h); tit.innerHTML = h; }
     copiar();
   }
 
