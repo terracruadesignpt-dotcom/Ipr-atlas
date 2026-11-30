@@ -185,7 +185,7 @@
   var confP = null, BASE = ((D.currentScript && D.currentScript.src) || "").split("?")[0].replace(/[^\/]*$/, "");
   function chv(s) { return String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9;]+/g, " ").replace(/\s+/g, " ").replace(/^[ ;]+|[ ;]+$/g, ""); }
   function confJ() {
-    if (!confP) { var u = W.TCD_PDM_CONF || "https://cdn.jsdelivr.net/gh/terracruadesignpt-dotcom/Ipr-atlas@de4255fe946e5c8f88a845212465bd4e9667a322/atlas/dados/pdm-confianca.json";
+    if (!confP) { var u = W.TCD_PDM_CONF || "https://cdn.jsdelivr.net/gh/terracruadesignpt-dotcom/Ipr-atlas@eb7afb3080e5aa89726d8d14865670773136137b/atlas/dados/pdm-confianca.json";
       confP = fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function () { return null; }); }
     return confP;
   }
