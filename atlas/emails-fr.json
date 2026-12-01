@@ -254,7 +254,12 @@
 " for a plot of ": " pour un terrain de ",
 " ha (reference ": " ha (référence ",
 "Pay the order": "Payer la commande",
-" (referência ": " (référence "
+" (referência ": " (référence ",
+">Total: ": ">Total : ",
+">Area: ": ">Surface : ",
+">Área: ": ">Surface : ",
+">Centre: ": ">Centre : ",
+">Centro: ": ">Centre : "
 },
 "c": {
 "Olá,": "Bonjour,",
@@ -284,6 +289,8 @@
 "artigo": "article",
 "tipo": "type",
 "o seu terreno": "votre terrain",
-"a sua encomenda": "votre commande"
+"a sua encomenda": "votre commande",
+"IVA:": "TVA :",
+"IVA": "TVA"
 }
 }
