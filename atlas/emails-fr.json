@@ -259,7 +259,10 @@
 ">Area: ": ">Surface : ",
 ">Área: ": ">Surface : ",
 ">Centre: ": ">Centre : ",
-">Centro: ": ">Centre : "
+">Centro: ": ">Centre : ",
+"\t\tIVA: ": "\t\tTVA : ",
+"Obrigado de novo! Se precisar de ajuda com a sua encomenda, por favor, entre em contacto connosco através do email ": "Merci encore ! Si vous avez besoin d’aide pour votre commande, écrivez-nous à l’adresse ",
+"Exemplo ilustrativo de uma Plan de Situation do IPR Atlas": "Exemple illustratif d’un Plan de Situation de l’IPR Atlas"
 },
 "c": {
 "Olá,": "Bonjour,",
