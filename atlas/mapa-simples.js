@@ -25,7 +25,7 @@
     // 02/12/2026: se já está uma ortofoto nítida da DGT (2025, 2021, 2018…), fica essa; só se põe a OrtoSat 2023 quando o
     // fundo é outro (relevo, mapa, satélite). Antes trocava sempre e o terreno ficava desfocado ao começar a encomenda.
     var nitida = act.some(function (id) { return /^f_(o\d\d|orto\d\d|o04)$/.test(id); });
-    try { if (V.fundo && !nitida) { V.fundo("f_ortosat"); melhor2025(); } } catch (e) {}
+    try { if (V.fundo && !nitida) { V.fundo("f_ortosat"); melhor2025(); setTimeout(melhor2025, 2500); setTimeout(melhor2025, 8000); } } catch (e) {}
     act.forEach(function (id) {
       if (LIGAR.indexOf(id) >= 0 || id === "aoi" || id.indexOf("f_") === 0 || id.indexOf("l_") === 0 || id.indexOf("ent") === 0) return;
       try { V.ligar(id, false); } catch (e) {}
@@ -45,6 +45,7 @@
   function melhor2025() {
     var M = mapa(); if (!M || !W.fetch || !W.createImageBitmap) return;
     if (!M.__iprMs25) { M.__iprMs25 = 1; try { M.on("moveend", function () { clearTimeout(melhor2025.t); melhor2025.t = setTimeout(function () { var V = viz(); if (antes && V && V.activas().indexOf("f_ortosat") >= 0) melhor2025(); }, 1500); }); } catch (e) {} }
+    var V0 = viz(); if (!antes || !V0 || V0.activas().indexOf("f_ortosat") < 0) return;
     var c = M.getCenter(); if (M.getZoom() < 11.5) return;
     var x = c.lng * 20037508.34 / 180, y = Math.log(Math.tan((90 + c.lat) * Math.PI / 360)) * 6378137, d = 60;
     var u = "https://cartografia.dgterritorio.gov.pt/wms/ortos2025?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Ortos2025-RGB&STYLES=" +
