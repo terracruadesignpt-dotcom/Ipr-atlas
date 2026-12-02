@@ -25,7 +25,7 @@
     // 02/12/2026: se já está uma ortofoto nítida da DGT (2025, 2021, 2018…), fica essa; só se põe a OrtoSat 2023 quando o
     // fundo é outro (relevo, mapa, satélite). Antes trocava sempre e o terreno ficava desfocado ao começar a encomenda.
     var nitida = act.some(function (id) { return /^f_(o\d\d|orto\d\d|o04)$/.test(id); });
-    try { if (V.fundo && !nitida) V.fundo("f_ortosat"); } catch (e) {}
+    try { if (V.fundo && !nitida) { V.fundo("f_ortosat"); melhor2025(); } } catch (e) {}
     act.forEach(function (id) {
       if (LIGAR.indexOf(id) >= 0 || id === "aoi" || id.indexOf("f_") === 0 || id.indexOf("l_") === 0 || id.indexOf("ent") === 0) return;
       try { V.ligar(id, false); } catch (e) {}
@@ -39,6 +39,24 @@
     })();
     marcar(true);
     return true;
+  }
+  // 02/12/2026: onde já há Ortofotos 2025 da DGT (25 cm, mais nítidas que a OrtoSat 2023), passa para essas. Mede com um
+  // pedido de 8 x 8 píxeis no centro do mapa, como o nt1111-fundo-cores.js; se a DGT não responder, fica a OrtoSat.
+  function melhor2025() {
+    var M = mapa(); if (!M || !W.fetch || !W.createImageBitmap) return;
+    if (!M.__iprMs25) { M.__iprMs25 = 1; try { M.on("moveend", function () { clearTimeout(melhor2025.t); melhor2025.t = setTimeout(function () { var V = viz(); if (antes && V && V.activas().indexOf("f_ortosat") >= 0) melhor2025(); }, 1500); }); } catch (e) {} }
+    var c = M.getCenter(); if (M.getZoom() < 11.5) return;
+    var x = c.lng * 20037508.34 / 180, y = Math.log(Math.tan((90 + c.lat) * Math.PI / 360)) * 6378137, d = 60;
+    var u = "https://cartografia.dgterritorio.gov.pt/wms/ortos2025?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Ortos2025-RGB&STYLES=" +
+      "&CRS=EPSG:3857&BBOX=" + [x - d, y - d, x + d, y + d].map(function (v) { return v.toFixed(1); }).join(",") + "&WIDTH=8&HEIGHT=8&FORMAT=image/png&TRANSPARENT=TRUE";
+    fetch(u, { mode: "cors", credentials: "omit" }).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+      .then(function (b) { return createImageBitmap(b); })
+      .then(function (im) {
+        var k = D.createElement("canvas"); k.width = 8; k.height = 8; var g = k.getContext("2d"); g.drawImage(im, 0, 0);
+        var px = g.getImageData(0, 0, 8, 8).data, bons = 0;
+        for (var i = 0; i < px.length; i += 4) { if (px[i + 3] > 200 && !(px[i] > 248 && px[i + 1] > 248 && px[i + 2] > 248)) bons++; }
+        var V = viz(); if (bons >= 40 && V && V.fundo && antes && V.activas().indexOf("f_ortosat") >= 0) V.fundo("f_o25");
+      }).catch(function () {});
   }
   function repor() {
     var V = viz(); if (!V || !antes) { marcar(false); return; }
