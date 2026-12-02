@@ -6,7 +6,8 @@
    por estado. Ficha ao clicar. Aviso fixo em PT e EN. Dados públicos sem dados pessoais (sem nomes, moradas, matrizes nem descrições prediais).
    Desligar: ?expro=0. Abrir já ligada e centrada num acto: ?expro=<id do acto>. API: window.__iprExpro = { ligar(bool), ir(id) }.
    27/11/2026: tema «floresta» (servidões da rede primária de faixas de gestão de combustível) e camada de contexto (índice «contexto»:
-   perímetros que não são expropriações, como a área concessionada de uma mina), desenhada a tracejado e listada à parte. */
+   perímetros que não são expropriações, como a área concessionada de uma mina), desenhada a tracejado e listada à parte.
+   02/12/2026: o bloco passa a chamar-se «Grandes obras públicas» (pedido do Nuno, 15h56). */
 (function () {
   "use strict";
   var W = window, D = document;
@@ -64,7 +65,7 @@
   }
   function fichaCtx(c) {
     var h = '<div style="font:13px/1.45 Inter,system-ui,sans-serif;max-width:300px;color:inherit"><b>' + esc(c.obra) + "</b>";
-    h += '<div style="opacity:.75;margin:2px 0 6px">' + t("Contexto, não é uma expropriação", "Context, not an expropriation") + (c.acto ? " · " + esc(c.acto) : "") + (c.data_dr ? " · " + esc(dataPt(c.data_dr)) : "") + "</div>";
+    h += '<div style="opacity:.75;margin:2px 0 6px">' + t("Contexto, não é uma obra pública", "Context, not a public work") + (c.acto ? " · " + esc(c.acto) : "") + (c.data_dr ? " · " + esc(dataPt(c.data_dr)) : "") + "</div>";
     if (c.frase) h += "<div>" + esc(c.frase) + "</div>";
     if (c.area_ha) h += '<div><span style="opacity:.75">' + t("Área", "Area") + ":</span> " + esc(num(c.area_ha)) + " ha</div>";
     if (c.ligacao_dr) h += '<div style="margin-top:4px"><a href="' + esc(c.ligacao_dr) + '" target="_blank" rel="noopener">' + t("Ver no Diário da República", "See in the Diário da República") + "</a></div>";
@@ -167,7 +168,7 @@
           return '<li><button type="button" data-expro-id="' + esc(a.id) + '"><span>' + esc(a.obra) + ' <span class="s">· ' + esc(dataPt(a.data_dr)) + " · " + esc(estadoTxt(a.estado)) + (temGeo(a) ? "" : " · " + t("marcador", "marker")) + "</span></span></button></li>"; }).join("") + "</ul>";
       });
       if (!n) h += '<div class="s">' + t("Nenhum acto neste estado.", "No acts with this status.") + "</div>";
-      if (contexto().length) h += '<h4><i style="background:none;border:1.5px dashed #d8d0b0;border-radius:2px"></i>' + t("Contexto (não são expropriações)", "Context (not expropriations)") + "</h4><ul>" + contexto().map(function (c) {
+      if (contexto().length) h += '<h4><i style="background:none;border:1.5px dashed #d8d0b0;border-radius:2px"></i>' + t("Contexto (não são obras públicas)", "Context (not public works)") + "</h4><ul>" + contexto().map(function (c) {
         return '<li><button type="button" data-expro-ctx="' + esc(c.id) + '"><span>' + esc(c.obra) + (c.data_dr ? ' <span class="s">· ' + esc(dataPt(c.data_dr)) + "</span>" : "") + "</span></button></li>"; }).join("") + "</ul>";
     }
     h += "<small>" + esc(t(AVISO_PT, AVISO_EN)) + "</small>";
@@ -183,7 +184,7 @@
     if (D.getElementById("ipr-expro")) return true;
     if (!D.getElementById("ipr-expro-css")) { var st = D.createElement("style"); st.id = "ipr-expro-css"; st.textContent = CSS; D.head.appendChild(st); }
     var d = D.createElement("details"); d.id = "ipr-expro";
-    d.innerHTML = "<summary>" + t("Expropriações", "Expropriations") + '</summary><div class="c"></div>';
+    d.innerHTML = "<summary>" + t("Grandes obras públicas", "Major public works") + '</summary><div class="c"></div>';
     var ref = D.getElementById("ipr-pdmc"); cam.insertBefore(d, ref ? ref.nextSibling : cam.firstChild);
     d.addEventListener("toggle", function () { if (d.open && !S.idx) carregar().then(pintar); });
     d.addEventListener("change", function (e) {
