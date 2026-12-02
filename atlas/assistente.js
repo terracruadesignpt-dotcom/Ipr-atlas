@@ -838,7 +838,10 @@
   // toponímia, estradas, localizações e o cadastro [...] o mais simples e ligeira possível»). Desliga as outras camadas do
   // Atlas (viz) e as dos add-ons, põe o fundo no ortofotomapa e repõe tudo ao fechar o assistente.
   var SIMPLES = null, SIMPLES_EXT = false, MANTER = { f_ortosat: 1, f_sub: 1, o_nomes: 1, o_estradas: 1, cad: 1 }; // cad: 25/11 (T-01), o cadastro fica sempre no mapa de compra
-  var CAMADA_OK = /^(iprv-f_ortosat|iprv-f_sub|iprv-o_nomes|iprv-o_estradas|iprv-cad|iprv-bg|ipr-compra-|ipe-cad|ipe-loc|ipe-med|gl-draw)/;
+  // 02/12/2026 (revista de 01/12): a ortofoto nítida da DGT que já estava ligada (f_o25, f_o21, f_orto18…) fica no modo simples;
+  // antes trocava-se sempre pela OrtoSat 2023, mais desfocada, e o terreno ficava menos nítido ao começar a tocar.
+  var ORTO_NITIDA = /^f_(o\d\d|orto\d\d|o04)$/;
+  var CAMADA_OK = /^(iprv-f_ortosat|iprv-f_(?:o\d\d|orto\d\d|o04)-|iprv-f_sub|iprv-o_nomes|iprv-o_estradas|iprv-cad|iprv-bg|ipr-compra-|ipe-cad|ipe-loc|ipe-med|gl-draw)/;
   // Mapa de compra (Nuno, 30/10/2026, 23h32: «as pessoas precisam de um mapa normal [...] igual ao Google Maps: a ortofoto,
   // a toponímia, com as estradas, o número das localizações, dos sítios»). Por cima da ortofoto: estradas e localidades do
   // Atlas (o_estradas, o_nomes) e, da mesma fonte OpenStreetMap (iprv-omt, OpenFreeMap), nomes das ruas, números de porta
@@ -876,8 +879,8 @@
         SIMPLES = { viz: [], cam: [] };
         try {
           if (V && V.activas) {
-            V.activas().forEach(function (id) { if (!MANTER[id]) { SIMPLES.viz.push(id); try { V.ligar(id, false); } catch (e) {} } });
-            if (V.activas().indexOf("f_ortosat") < 0 && V.fundo) { SIMPLES.fundoLigado = 1; V.fundo("f_ortosat"); }
+            V.activas().forEach(function (id) { if (!MANTER[id] && !ORTO_NITIDA.test(id)) { SIMPLES.viz.push(id); try { V.ligar(id, false); } catch (e) {} } });
+            if (V.activas().indexOf("f_ortosat") < 0 && !V.activas().some(function (id) { return ORTO_NITIDA.test(id); }) && V.fundo) { SIMPLES.fundoLigado = 1; V.fundo("f_ortosat"); }
             ["o_nomes", "o_estradas", "cad"].forEach(function (id) { if (V.activas().indexOf(id) < 0) { (SIMPLES.ligadas = SIMPLES.ligadas || []).push(id); try { V.ligar(id, true); } catch (e) {} } });
           }
         } catch (e) {}
