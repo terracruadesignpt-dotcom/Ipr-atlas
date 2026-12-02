@@ -587,7 +587,27 @@
 ">Workshop<": ">Espace client<",
 "\"Workshop\"": "\"Espace client\"",
 " Restam ": " Il reste ",
-" tentativas.": " tentatives."
+" tentativas.": " tentatives.",
+"Saltar para o conteúdo": "Aller au contenu",
+"Os seus dados servem para gerir a sua conta e os seus pedidos, nos termos da nossa": "Vos données servent à gérer votre compte et vos commandes, conformément à notre",
+"Ainda não tem conta? Crie-a no formulário «Registar» só com o e-mail; recebe a ligação para definir a palavra-passe. Também abre sozinha quando faz uma compra no": "Vous n’avez pas encore de compte ? Créez-le avec le formulaire « S’inscrire », avec votre seule adresse e-mail ; vous recevrez le lien pour choisir le mot de passe. Il est aussi créé automatiquement lors d’un achat sur le",
+"Atelier fundador do": "Atelier fondateur de l’",
+"Pedido de contacto": "Demande de contact",
+"Antes de comprar": "Avant d’acheter",
+"Documentos e Atlas": "Documents et Atlas",
+"Biológica e biodinâmica": "Biologique et biodynamique",
+"Design de quintas": "Conception de fermes",
+"Agricultura regenerativa": "Agriculture régénérative",
+"Planeamento Regenerativo &amp; Design": "Planification régénérative &amp; Design",
+"Terracrua Design© e Terracrua© são marcas registadas do": "Terracrua Design© et Terracrua© sont des marques déposées de l’",
+"Termos e Condições": "Conditions générales",
+"Política de Privacidade": "Politique de confidentialité",
+"Política de cookies": "Politique de cookies",
+"Livro de Reclamações": "Livre de réclamations",
+"Com captura do ecrã": "Avec capture d’écran",
+"Conta IPR · Instituto de Planeamento Regenerativo": "Compte IPR · Instituto de Planeamento Regenerativo",
+"Marcar videochamada": "Prendre rendez-vous en visio",
+">Temas: ": ">Thèmes : "
 },
 "c": {
 "Link sent": "Lien envoyé",
@@ -906,6 +926,11 @@
 "My Bases": "Mes Bases",
 "Escreva para ": "Écrivez à ",
 "Pedir ajuda": "Demander de l’aide",
-"O seu e-mail": "Votre adresse e-mail"
+"O seu e-mail": "Votre adresse e-mail",
+"Serviços": "Services",
+"Contacto": "Contact",
+"Aviso legal": "Mentions légales",
+"Permacultura": "Permaculture",
+"Agrofloresta": "Agroforesterie"
 }
 }
