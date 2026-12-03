@@ -80,8 +80,8 @@
     plano("pobhl_smg", "pobhl_smg", [-26.116, -24.87, 37.528, 38.081])];
   var POPPVIP = [plano("poppvip", "plantasintese1alt_poppvip", [-28.561, -28.014, 38.323, 38.622])];
   var REG = {
-    acores: { nome: "Açores", cx: [-31.6, 36.8, -24.8, 39.95] },
-    madeira: { nome: "Madeira", cx: [-17.4, 32.3, -16.1, 33.2] }
+    acores: { nome: t("Açores · camadas regionais", "Azores · regional layers"), cx: [-31.6, 36.8, -24.8, 39.95] },
+    madeira: { nome: t("Madeira e Porto Santo · camadas regionais", "Madeira and Porto Santo · regional layers"), cx: [-17.4, 32.3, -16.1, 33.2] }
   };
   var CAT = [
     { reg: "acores", sub: t("Açores · ortofotomapas", "Azores · orthophotos"), itens: [
@@ -273,6 +273,10 @@
     var r = regiao(I.getCenter());
     if (d.hidden === !!r) d.hidden = !r;
     if (r) {
+      // 3/12/2026 (Nuno: no Porto Santo, «disponibiliza no essencial todas as que há»): sobre as ilhas o painel sai da árvore
+      // completa (#ipr-arv, escondida no modo «O essencial») e fica logo a seguir ao painel da Madeira (#tmad, nt1202) ou no topo.
+      var cam = D.getElementById("ipe-cam");
+      if (cam && d.parentElement !== cam) { var md = D.getElementById("tmad"); if (md && md.parentElement === cam) cam.insertBefore(d, md.nextSibling); else cam.insertBefore(d, cam.firstChild); }
       d.querySelectorAll("[data-reg]").forEach(function (n) { n.hidden = n.getAttribute("data-reg") !== r; });
       var tt = d.querySelector(".tilh-t"); if (tt) tt.textContent = REG[r].nome;
     }
