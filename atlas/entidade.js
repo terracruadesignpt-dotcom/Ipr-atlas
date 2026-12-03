@@ -4,6 +4,8 @@
    camadas, com módulos novos que lêem o catálogo por grupo e subgrupo (cheias, relevo fino, PDM municipal, SRUP, energia, PAER,
    geologia, minas, floresta, habitats ZEC, clima, ambiente, OpenStreetMap); filtros por família, fonte, zona e nome; blocos
    «ligados», «sugeridos» e «mais»; Bacias e Repovoamento só aparecem a quem interessam. O tipo guarda-se pelo m120141.
+   3/12/2026, 18h57 (Nuno: «Avança»): passo «Área» para todos (concelhos da CAOP ou a vista do mapa; as bacias ficam dentro dele),
+   passo «Os nossos dados» (grupos da organização, grupos novos, grupos sensíveis), organizações filiadas no passo dos acessos.
    Nuno, 12/11/2026, 20h52: «Gostava de termos este assistente e que este assistente realmente funcione. [...] para este tipo
    de entidade, o painel vem [...] no bloco lateral direito. Da esquerda fica as camadas, o da direita fica o bloco de painel.
    [...] Quando uma pessoa seleciona, tem mesmo que aparecer.» Primeira entidade: ADXTUR (Aldeias do Xisto).
@@ -248,13 +250,19 @@
   S.tipo = XT.tipo || (XT.tipo_org && TORG.some(function (t) { return t.id === XT.tipo_org; }) ? XT.tipo_org : (DO_PERFIL[S.perfil] || "outro"));
   S.desc = XT.desc || ""; S.bq = XT.bq === undefined ? !!(C.bacias && C.bacias.length) : !!XT.bq; S.rq = !!XT.rq;
   S.f = {fam: "", q: "", fonte: "", zona: true};
+  // Área (m120141): concelhos e caixa [w, s, e, n]; vira a ZONA quando a entidade não tem uma própria (X.zona).
+  S.area = XT.area && typeof XT.area === "object" ? {conc: (XT.area.conc || []).slice(), bb: XT.area.bb || null, vista: !!XT.area.vista} : {conc: [], bb: null, vista: false};
+  S.fil = XT.filiadas || ""; S.gnovos = []; S.gnome = "";
+  var OG = XT.grupos || null, TG = W.IPR_ORG_TIPOS_G || {}; S.sens = {}; (OG || []).forEach(function (g) { if (g.s) S.sens[g.id] = true; });
+  function zonaDaArea() { if (!X.zona && S.area.bb && S.area.bb.length === 4) ZONA = [[S.area.bb[0], S.area.bb[1]], [S.area.bb[2], S.area.bb[3]]]; }
+  zonaDaArea();
   if (C.modulos && C.modulos.length) C.modulos.forEach(function (m) { S.mods[m] = true; }); else tipoPor(S.tipo);
   // Os módulos feitos para esta organização (IPR_ENT_XS) entram sempre ligados, qualquer que seja o tipo.
   function tipoPor(t) { var o = torg(t); S.mods = {}; o.on.forEach(function (m) { S.mods[m] = true; }); (X.mods || []).forEach(function (m) { S.mods[m.id] = true; }); S.perfil = o.p; }
   function ajustado() { var o = torg(S.tipo), a = {}; o.on.forEach(function (m) { a[m] = 1; }); (X.mods || []).forEach(function (m) { a[m.id] = 1; }); return MOD.some(function (m) { return !m.lock && !!S.mods[m.id] !== !!a[m.id]; }); }
   function verBacias() { var o = torg(S.tipo); return !!(o.bac || (S.tipo === "outro" && S.bq) || (C.bacias && C.bacias.length) || X.bacias || AGRO || ENT.id === "adxtur"); }
   function verRepo() { var o = torg(S.tipo); return !!(o.repo || (S.tipo === "outro" && S.rq) || X.passo4 || X.fases || S.mods.capac || S.mods.acolh); }
-  function passos() { var p = [["tipo", "Tipo de organização"]]; if (verBacias()) p.push(["bacias", "Bacias"]); p.push(["mods", "Módulos e camadas"]); if (verRepo()) p.push(["repo", "Repovoamento"]); p.push(["acessos", "Acessos e mapa público"], ["rever", "Rever e guardar"]); return p; }
+  function passos() { var p = [["tipo", "Tipo de organização"], ["bacias", "Área de trabalho"], ["mods", "Módulos e camadas"]]; if (verRepo()) p.push(["repo", "Repovoamento"]); if (OG) p.push(["dados", "Os nossos dados"]); p.push(["acessos", "Acessos e mapa público"], ["rever", "Rever e guardar"]); return p; }
   function perfil(p) { S.mods = {}; PERFIS.filter(function (x) { return x.id === p; })[0].on.forEach(function (m) { S.mods[m] = true; }); }
   function mod(id) { return MOD.filter(function (m) { return m.id === id; })[0]; }
   function on(m) { return !!(m.lock || S.mods[m.id]); }
@@ -357,8 +365,8 @@
     "#ipr-ent-wiz .ipr-ent-fil .pl button{all:unset;cursor:pointer;padding:4px 10px;border:1px solid #383A33;border-radius:12px;font-size:12px;color:#C3C5BC}" +
     "#ipr-ent-wiz .ipr-ent-fil .pl button[aria-pressed=true]{background:#94BE39;border-color:#94BE39;color:#0f100b}" +
     "#ipr-ent-wiz .ipr-ent-fil .ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px}" +
-    "#ipr-ent-wiz .ipr-ent-fil input[type=search],#ipr-ent-wiz .ipr-ent-fil select{background:#0f100b;color:#E6E7E0;border:1px solid #383A33;border-radius:2px;padding:6px 8px;font:inherit}" +
-    "#ipr-ent-wiz .ipr-ent-fil input[type=search]{flex:1;min-width:220px}" +
+    "#ipr-ent-wiz .ipr-ent-fil input[type=search],#ipr-ent-wiz .ipr-ent-fil input[type=text],#ipr-ent-wiz .ipr-ent-fil select{background:#0f100b;color:#E6E7E0;border:1px solid #383A33;border-radius:2px;padding:6px 8px;font:inherit}" +
+    "#ipr-ent-wiz .ipr-ent-fil input[type=search],#ipr-ent-wiz .ipr-ent-fil input[type=text]{flex:1;min-width:220px}" +
     "#ipr-ent-wiz .ipr-ent-bl{margin:8px 0 6px;color:#8E9186;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}" +
     "#ipr-ent-wiz .ipr-ent-mais{margin-top:8px}#ipr-ent-wiz .ipr-ent-mais summary{cursor:pointer;color:#A9AC9F;font-size:12.5px;margin-bottom:6px}" +
     "@media (max-width:800px){#ipr-ent-dir{position:fixed;top:auto;left:0;right:0;bottom:52px;width:auto;height:58vh;max-height:none;border-left:0;border-top:1px solid #383A33;border-radius:12px 12px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.35);z-index:60}#ipr-ent-dir.fechado{left:auto;right:8px;bottom:118px;height:auto;border-radius:6px}}";
@@ -1465,6 +1473,29 @@
     m.ids.forEach(function (i) { var c = cat(i); if (!c) return; algum = true; var x = c.bb; if (!x || x.length < 4 || (x[0] <= -170 && x[2] >= 170) || !(x[2] < b[0] || x[0] > b[2] || x[3] < b[1] || x[1] > b[3])) ok = true; });
     return ok || !algum;
   }
+  // Concelhos da CAOP (DGT, colecção «municipios», só continente): nomes pedidos uma vez; a caixa vem da geometria.
+  var CONC = null, AVISO_AREA = "";
+  function concCarregar() {
+    if (CONC) return; CONC = [];
+    [0, 100, 200].forEach(function (o) {
+      fetch("https://ogcapi.dgterritorio.gov.pt/collections/municipios/items?f=json&limit=100&skipGeometry=true&offset=" + o, {credentials: "omit"}).then(function (r) { return r.json(); })
+        .then(function (j) { (j.features || []).forEach(function (f) { if (f.properties && f.properties.municipio) CONC.push(f.properties.municipio); }); CONC.sort(); var dl = D.getElementById("ipr-ent-concl"); if (dl) dl.innerHTML = CONC.map(function (c) { return "<option value='" + esc(c) + "'>"; }).join(""); }).catch(function () {});
+    });
+  }
+  function bbUnir(a, b) { return !a ? b : !b ? a : [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; }
+  function bbGeom(g) { var b = null; (function anda(c) { if (typeof c[0] === "number") { b = bbUnir(b, [c[0], c[1], c[0], c[1]]); return; } c.forEach(anda); })(g.coordinates || []); return b; }
+  function concJuntar(nome) {
+    nome = String(nome || "").trim(); if (!nome) return;
+    var certo = (CONC || []).filter(function (c) { return c.toLowerCase() === nome.toLowerCase(); })[0];
+    if (!certo) { AVISO_AREA = "Não encontrei o concelho «" + nome + "» (só continente; nas ilhas use a vista do mapa)."; wiz(true); return; }
+    if (S.area.conc.indexOf(certo) >= 0) return;
+    AVISO_AREA = "A procurar " + certo + "…"; wiz(true);
+    fetch("https://ogcapi.dgterritorio.gov.pt/collections/municipios/items?f=json&limit=2&municipio=" + encodeURIComponent(certo), {credentials: "omit"}).then(function (r) { return r.json(); })
+      .then(function (j) { var f = (j.features || []).filter(function (x) { return x.properties && x.properties.municipio === certo; })[0]; var b = f && f.geometry ? bbGeom(f.geometry) : null; if (!b) throw new Error("sem geometria");
+        S.area.conc.push(certo); S.area.cb = S.area.cb || {}; S.area.cb[certo] = b; S.area.bb = bbUnir(S.area.vista ? null : S.area.bb, b); S.area.vista = false; AVISO_AREA = ""; S.sujo = true; zonaDaArea(); wiz(true); })
+      .catch(function () { AVISO_AREA = "A DGT não respondeu; tente outra vez ou use a vista do mapa."; wiz(true); });
+  }
+  function areaRefazer() { var b = null; S.area.conc.forEach(function (c) { if (S.area.cb && S.area.cb[c]) b = bbUnir(b, S.area.cb[c]); }); if (b || !S.area.conc.length) { S.area.bb = b; if (!b) ZONA = X.zona || null; zonaDaArea(); } }
   function passaFiltro(m) {
     var f = S.f;
     if (f.fam && m.fam !== f.fam) return false;
@@ -1506,6 +1537,7 @@
   function passo() {
     var PS = passos(); if (S.passo > PS.length) S.passo = PS.length;
     var k = PS[S.passo - 1][0], h = "";
+    if (k === "bacias") concCarregar();
     if (k === "tipo") {
       var to = torg(S.tipo), aj = ajustado();
       h = "<h2>Que tipo de organização é a vossa?</h2><p class='lead'>O tipo escolhe o ponto de partida: que módulos vêm ligados, quais ficam sugeridos e que passos aparecem. Depois pode ligar e desligar o que quiser, módulo a módulo.</p>" +
@@ -1518,10 +1550,17 @@
           "<div class='gh'>Duas perguntas</div><div class='gr'>" + op("data-ent-bq", "1", S.bq, "Querem trabalhar por bacias hidrográficas?", "Mostra o passo das bacias") + op("data-ent-rq", "1", S.rq, "Fazem plantações ou repovoamento?", "Mostra o passo do repovoamento") + "</div>";
       }
     } else if (k === "bacias") {
-      h = X.passo2 ? "<h2>" + esc(X.passo2[0]) + "</h2><p class='lead'>" + esc(X.passo2[1]) + "</p>" : AGRO ? "<h2>Em que bacias estão os vossos associados?</h2><p class='lead'>Uma rede nacional também se lê pela água: cada exploração é colocada na sua bacia, e as métricas da rede somam-se por bacia antes de se somarem pelo país.</p>"
-        : "<h2>Em que bacias está o vosso território?</h2><p class='lead'>A primeira decisão é sempre a bacia. A água não reconhece concelhos: cada aldeia é colocada na sua sub-bacia antes de qualquer outra camada.</p>";
-      h += BACIAS.length ? "<div class='gr'>" + BACIAS.map(function (b) { return op("data-ent-bacia", b.id, !!S.bacias[b.id], b.n, esc(b.a.join(", ")), b.nota); }).join("") + "</div>" + (nBacias() ? "" : "<p class='ipr-ent-aviso'>Escolha pelo menos uma bacia.</p>")
-        : "<p class='ipr-ent-aviso'>As bacias desta entidade ainda não estão carregadas. A equipa do IPR delimita-as com o LiDAR na Fase 1; até lá, use a camada Bacias hidrográficas no mapa.</p>";
+      h = "<h2>Onde trabalha a vossa organização?</h2><p class='lead'>A área decide o que aparece no filtro «Só o que tem dados na nossa zona» e para onde o mapa abre. Escolha os concelhos ou use o que está à vista no mapa; depois pode desenhar ou carregar limites próprios no painel da direita.</p>" +
+        "<div class='gh'>Concelhos</div><div class='ipr-ent-fil' style='position:static'><div class='ln'><input type='search' id='ipr-ent-conc' list='ipr-ent-concl' placeholder='Escreva o nome do concelho (continente)' aria-label='Concelho'><datalist id='ipr-ent-concl'>" + (CONC || []).map(function (c) { return "<option value='" + esc(c) + "'>"; }).join("") + "</datalist>" +
+        "<button type='button' class='ipr-ent-b' data-ent='concjunta'>Juntar</button><button type='button' class='ipr-ent-b' data-ent='areavista'>Usar a vista actual do mapa</button></div></div>" +
+        (S.area.conc.length ? "<div class='gr' style='margin-top:8px'>" + S.area.conc.map(function (c, i) { return op("data-ent-conctira", String(i), true, c, "Carregue para tirar"); }).join("") + "</div>" : "") +
+        "<p class='s' style='margin-top:8px;color:#A9AC9F'>" + (S.area.bb ? (S.area.vista && !S.area.conc.length ? "Zona: a vista do mapa escolhida." : "Zona: " + S.area.conc.length + (S.area.conc.length === 1 ? " concelho." : " concelhos.")) : X.zona ? "Zona definida pela equipa do IPR para esta organização." : "Ainda sem zona: o filtro de zona fica desligado.") + (AVISO_AREA ? " " + esc(AVISO_AREA) : "") + "</p>";
+      if (verBacias()) {
+        h += X.passo2 ? "<div class='gh'>" + esc(X.passo2[0]) + "</div><p class='lead'>" + esc(X.passo2[1]) + "</p>" : AGRO ? "<div class='gh'>Em que bacias estão os vossos associados?</div><p class='lead'>Cada exploração é colocada na sua bacia, e as métricas da rede somam-se por bacia antes de se somarem pelo país.</p>"
+          : "<div class='gh'>Bacias</div><p class='lead'>A água não reconhece concelhos: cada aldeia é colocada na sua sub-bacia antes de qualquer outra camada.</p>";
+        h += BACIAS.length ? "<div class='gr'>" + BACIAS.map(function (b) { return op("data-ent-bacia", b.id, !!S.bacias[b.id], b.n, esc(b.a.join(", ")), b.nota); }).join("") + "</div>" + (nBacias() ? "" : "<p class='ipr-ent-aviso'>Escolha pelo menos uma bacia.</p>")
+          : "<p class='ipr-ent-aviso'>As bacias desta organização ainda não estão carregadas. A equipa do IPR delimita-as com o LiDAR na Fase 1; até lá, use a camada Bacias LiDAR do IPR no mapa.</p>";
+      }
     } else if (k === "mods") {
       h = "<h2>Que módulos e camadas ligar?</h2><p class='lead'>Arrumados como no painel de camadas. Em cada família vêm primeiro os ligados para o vosso tipo, depois os sugeridos; os outros estão em «Mais». A ordem não se configura: o design só abre com a água.</p>" + filtros() + "<div id='ipr-ent-lista'>" + listaMods() + "</div>";
     } else if (k === "repo") {
@@ -1530,11 +1569,22 @@
         (X.fases || [["1 · Os que mantêm", "Parcelas abandonadas, casas recuperáveis, manutenção de floresta, água e caminhos", "água e acessos mantidos"], ["2 · Os que produzem para dentro", "Solos com aptidão, água no Verão, zonas de uso diário junto à aldeia", "base alimentar local"], ["3 · Os que produzem para fora", "Cadeias de valor compatíveis com a bacia", "rendimento a entrar na bacia"], ["4 · Os que prestam serviços", "Massa crítica por aldeia face ao limiar de cada serviço", "uma família com filhos pode ficar"]]).map(function (c) {
           return '<div class="op lock" style="cursor:default"><span class="t"><b>' + c[0] + "</b><span>" + c[1] + '</span><span style="color:#B8A83A">Abre a seguinte quando: ' + c[2] + "</span></span></div>"; }).join("") + "</div>" + (X.fases && !X.repo ? "" : "<div class='gr' style='margin-top:10px'>" +
         op("data-ent-mod", "capac", on(mod("capac")), mod("capac").n, esc(mod("capac").d)) + op("data-ent-mod", "acolh", on(mod("acolh")), mod("acolh").n, esc(mod("acolh").d)) + "</div>");
+    } else if (k === "dados") {
+      var tg = S.tipo !== "outro" ? (TG[S.tipo] || []) : [], tem = {}; (OG || []).forEach(function (g) { tem[g.id] = 1; });
+      var vem = (S.tipo !== XT.tipo_org || !(OG || []).length) ? tg.filter(function (g) { return !tem[g.id]; }) : []; // o m120141 só junta os grupos do tipo quando o tipo muda
+      h = "<h2>Os nossos dados</h2><p class='lead'>Os dados próprios da organização (levantamentos, pedidos, observações) arrumam-se nestes grupos. Um grupo sensível só é visto pelo dono e pelos gestores e nunca vai para o mapa público.</p>" +
+        "<div class='gh'>Grupos que já têm</div>" + ((OG || []).length ? "<div class='gr'>" + OG.map(function (g) { return op("data-ent-sens", g.id, !!S.sens[g.id], g.nome, S.sens[g.id] ? "Sensível: só dono e gestores" : "Visível a todos os membros", S.sens[g.id] ? "sensível" : ""); }).join("") + "</div><p class='s' style='color:#8E9186'>Carregue num grupo para o marcar ou desmarcar como sensível.</p>" : "<p class='s'>Ainda não há grupos.</p>") +
+        (vem.length ? "<div class='gh'>Entram com o tipo «" + esc(torg(S.tipo).n) + "»</div><div class='gr'>" + vem.map(function (g) { return '<div class="op lock"><span class="t"><b>' + esc(g.nome) + "</b><span>" + (g.s ? "sensível" : "grupo novo") + "</span></span></div>"; }).join("") + "</div>" : "") +
+        "<div class='gh'>Acrescentar um grupo</div><div class='ipr-ent-fil' style='position:static'><div class='ln'><input type='text' id='ipr-ent-gnome' maxlength='60' placeholder='Nome do grupo (ex.: Charcas a recuperar)' value='" + esc(S.gnome) + "'><label><input type='checkbox' id='ipr-ent-gsens'> sensível</label><button type='button' class='ipr-ent-b' data-ent='gjunta'>Acrescentar</button></div></div>" +
+        (S.gnovos.length ? "<div class='gr' style='margin-top:8px'>" + S.gnovos.map(function (g, i) { return op("data-ent-gtira", String(i), true, g.nome, (g.s ? "sensível · " : "") + "novo, entra ao guardar · carregue para tirar"); }).join("") + "</div>" : "");
     } else if (k === "acessos") {
       h = "<h2>Quem acede e o que fica público</h2><p class='lead'>Cada decisão fica na menor escala capaz de a resolver bem. Nenhum contributo do mapa público aparece sem moderação, e nada identifica proprietários ou residentes.</p>" +
         "<div class='gh'>Papéis</div><div class='gr'>" + (X.papeis || (AGRO ? [["Direcção", "Tudo · configura e modera"], ["Equipa técnica do IPR", "Tudo · camadas e validação"], ["Técnicos da associação", "Assistência técnica e formação, todas as explorações"], ["Associado", "A sua exploração e a sua bacia"], ["Público", "Mercados e mapa público, contributos moderados"]] : [["Coordenação", "Tudo · configura e modera"], ["Equipa técnica do IPR", "Tudo · camadas e validação"], ["Município", "O seu concelho e as suas bacias"], ["Aldeia", "A sua aldeia e a sua sub-bacia"], ["Público", "Mapa público, contributos moderados"]])).map(function (r) { return '<div class="op lock"><span class="t"><b>' + r[0] + "</b><span>" + r[1] + "</span></span></div>"; }).join("") +
         "</div><div class='gh'>" + esc(X.catsTitulo || "Categorias do mapa público") + "</div><div class='gr'>" + CATS.map(function (c) { return op("data-ent-cat", c[0], !!S.cats[c[0]], c[1]); }).join("") + "</div>" +
-        (on(mod("publico")) ? "" : "<p class='ipr-ent-aviso'>O módulo Mapa público está desligado no passo 3.</p>");
+        (on(mod("publico")) ? "" : "<p class='ipr-ent-aviso'>O módulo Mapa público está desligado no passo dos módulos.</p>") +
+        (OG && OG.some(function (g) { return S.sens[g.id]; }) ? "<p class='s' style='color:#B8A83A'>Grupos sensíveis, nunca públicos: " + OG.filter(function (g) { return S.sens[g.id]; }).map(function (g) { return esc(g.nome); }).join(", ") + ".</p>" : "") +
+        "<div class='gh'>Organizações filiadas</div><p class='lead'>Se a vossa organização reúne outras (associados, aldeias, juntas, empresas), escreva os nomes, uma por linha. A equipa do IPR liga-as a esta organização e combina convosco o que cada uma vê.</p>" +
+        "<textarea id='ipr-ent-fil' rows='3' maxlength='600' placeholder='Uma organização por linha' style='width:100%;box-sizing:border-box;background:#0f100b;color:#E6E7E0;border:1px solid #383A33;border-radius:2px;padding:8px;font:inherit'>" + esc(S.fil) + "</textarea>";
     } else {
       var am = activos();
       h = "<h2>Rever e guardar</h2><p class='lead'>A plataforma é vossa durante a subscrição. Em cada renovação podem sair e levar o Atlas Territorial Integrado completo (GeoPackage, projecto QGIS e QField, base de dados, documentos e configuração) e uma cópia das camadas do IPR recortada à vossa área, pela bacia e com margem.</p><div class='gr'>" +
@@ -1556,18 +1606,18 @@
     if (!w) { w = D.createElement("div"); w.id = "ipr-ent-wiz"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "Configurar a plataforma da entidade"); D.body.appendChild(w); }
     var PS = passos(); if (S.passo > PS.length) S.passo = PS.length;
     var y = w.querySelector(".wb") ? w.querySelector(".wb").scrollTop : 0, s = S.passo, NP = PS.length, kk = PS[s - 1][0],
-      bloq = (kk === "bacias" && BACIAS.length && !nBacias()) || (kk === "tipo" && (S.tnovo || (S.tipo === "outro" && S.desc.trim().length < 10)));
+      bloq = (kk === "bacias" && verBacias() && BACIAS.length && !nBacias()) || (kk === "tipo" && (S.tnovo || (S.tipo === "outro" && S.desc.trim().length < 10)));
     w.innerHTML = "<div><div class='wh'><small>IPR Atlas · Sistema Operativo Territorial · " + esc(ENT.nome) + (PODE ? "" : " · só leitura") + "</small><div style='display:flex;justify-content:space-between;font-size:12.5px;margin-top:4px'><span>Passo " + s + " de " + NP + " · " + PS[s - 1][1] + "</span><span>Pode voltar atrás em qualquer passo</span></div><div class='bar'><i style='width:" + Math.round(s / NP * 100) + "%'></i></div></div>" +
       "<div class='wb'>" + passo() + "</div><div class='wf'><button type='button' class='ipr-ent-b' data-ent='voltar'" + (s === 1 ? " disabled" : "") + ">← Voltar</button><span class='res'>" + resumo() + "</span><span style='display:flex;gap:8px'><button type='button' class='ipr-ent-b' data-ent='sair'>" + (S.sujo && PODE ? "Guardar e fechar" : "Fechar") + "</button>" +
       (s < NP ? "<button type='button' class='ipr-ent-b p' data-ent='seguinte'" + (bloq ? " disabled" : "") + ">Seguinte →</button>" : (PODE ? "<button type='button' class='ipr-ent-b p' data-ent='guardar'>Guardar e aplicar</button>" : "")) + "</span></div></div>";
     var wb = w.querySelector(".wb"); if (wb) wb.scrollTop = y;
   }
   function guardar(btn) {
-    var cfg = {tipo: S.tipo, desc: S.tipo === "outro" ? S.desc.trim() : "", bq: S.bq ? 1 : 0, rq: S.rq ? 1 : 0, ajustado: ajustado() ? 1 : 0, perfil: torg(S.tipo).p, bacias: Object.keys(S.bacias).filter(function (k) { return S.bacias[k]; }), modulos: Object.keys(S.mods).filter(function (k) { return S.mods[k]; }), cats: Object.keys(S.cats).filter(function (k) { return S.cats[k]; }), feito: true};
+    var cfg = {tipo: S.tipo, desc: S.tipo === "outro" ? S.desc.trim() : "", bq: S.bq ? 1 : 0, rq: S.rq ? 1 : 0, ajustado: ajustado() ? 1 : 0, area: S.area, filiadas: S.fil.trim(), gnovos: S.gnovos, sens: OG ? Object.keys(S.sens).filter(function (k) { return S.sens[k]; }) : null, perfil: torg(S.tipo).p, bacias: Object.keys(S.bacias).filter(function (k) { return S.bacias[k]; }), modulos: Object.keys(S.mods).filter(function (k) { return S.mods[k]; }), cats: Object.keys(S.cats).filter(function (k) { return S.cats[k]; }), feito: true};
     if (btn) { btn.disabled = true; btn.textContent = "A guardar…"; }
     fetch(ENT.rest, {method: "POST", credentials: "same-origin", headers: {"Content-Type": "application/json", "X-WP-Nonce": ENT.nonce}, body: JSON.stringify({cfg: cfg})})
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function () { S.feito = true; S.sujo = false; wiz(false); aplicar(true); })
+      .then(function () { S.feito = true; S.sujo = false; if (S.gnovos.length && OG) { S.gnovos.forEach(function (g) { OG.push({id: "novo", nome: g.nome, s: g.s ? 1 : 0}); }); S.gnovos = []; } wiz(false); aplicar(true); })
       .catch(function (e) { if (btn) { btn.disabled = false; btn.textContent = "Não foi possível guardar (" + e.message + "). Tentar outra vez"; } });
   }
   function mudaMod(id) {
@@ -1580,7 +1630,7 @@
   D.addEventListener("click", function (e) {
     var ib = e.target.closest && e.target.closest("[data-ent-info]");
     if (ib) { e.preventDefault(); e.stopPropagation(); var bx = D.querySelector('[data-ent-infob="' + ib.getAttribute("data-ent-info") + '"]'); if (bx) { bx.hidden = !bx.hidden; ib.setAttribute("aria-expanded", bx.hidden ? "false" : "true"); } return; }
-    var t = e.target.closest && e.target.closest("[data-ent],[data-ent-mod],[data-ent-perfil],[data-ent-tipo],[data-ent-fam],[data-ent-bq],[data-ent-rq],[data-ent-bacia],[data-ent-cat],[data-ent-cam],[data-ent-abrir],[data-ent-tab],[data-ent-org],[data-ent-orgir],[data-ent-ferr],[data-ent-carregar],[data-ent-base],[data-ent-sel],[data-ent-pficha],[data-ent-papagar],[data-ent-panular],[data-ent-caljunta],[data-ent-caltira]");
+    var t = e.target.closest && e.target.closest("[data-ent],[data-ent-mod],[data-ent-perfil],[data-ent-tipo],[data-ent-fam],[data-ent-bq],[data-ent-rq],[data-ent-conctira],[data-ent-sens],[data-ent-gtira],[data-ent-bacia],[data-ent-cat],[data-ent-cam],[data-ent-abrir],[data-ent-tab],[data-ent-org],[data-ent-orgir],[data-ent-ferr],[data-ent-carregar],[data-ent-base],[data-ent-sel],[data-ent-pficha],[data-ent-papagar],[data-ent-panular],[data-ent-caljunta],[data-ent-caltira]");
     if (!t) return;
     if (t.hasAttribute("data-ent-org")) { var oc = orgCam(t.getAttribute("data-ent-org")); orgLigar(oc, t.checked); setTimeout(function () { marcarEsq(); if (TAB === "proj") painel(); }, 0); return; }
     if (t.hasAttribute("data-ent-orgir")) { e.preventDefault(); e.stopPropagation(); var oi = orgCam(t.getAttribute("data-ent-orgir")); if (oi && !ORGON[oi.id]) orgLigar(oi, true); orgIr(oi); marcarEsq(); return; }
@@ -1609,6 +1659,9 @@
     if (a === "seguinte") { if (S.passo < passos().length) S.passo++; var wb = D.querySelector("#ipr-ent-wiz .wb"); if (wb) wb.scrollTop = 0; wiz(true); return; }
     if (a === "voltar") { if (S.passo > 1) S.passo--; wiz(true); return; }
     if (a === "guardar") { guardar(t); return; }
+    if (a === "concjunta") { var ci = D.getElementById("ipr-ent-conc"); concJuntar(ci && ci.value); return; }
+    if (a === "areavista") { var mv = W.__ipe && W.__ipe.mapa; try { var bd = mv.getBounds(); S.area = {conc: [], bb: [bd.getWest(), bd.getSouth(), bd.getEast(), bd.getNorth()], vista: true}; AVISO_AREA = ""; S.sujo = true; zonaDaArea(); } catch (er) { AVISO_AREA = "O mapa ainda não está pronto."; } wiz(true); return; }
+    if (a === "gjunta") { var gn = D.getElementById("ipr-ent-gnome"), gs = D.getElementById("ipr-ent-gsens"), nm = gn ? gn.value.trim() : ""; if (nm && S.gnovos.length < 10) { S.gnovos.push({nome: nm.slice(0, 60), s: gs && gs.checked ? 1 : 0}); S.gnome = ""; S.sujo = true; } wiz(true); return; }
     if (a === "tmanter" || a === "trepor") { if (S.tnovo) { S.tipo = S.tnovo; if (a === "trepor") tipoPor(S.tipo); else S.perfil = torg(S.tipo).p; S.tnovo = null; S.sujo = true; } wiz(true); aplicar(false); return; }
     if (a === "so") { S.so = !S.so; try { W.localStorage.setItem("ipr_ent_so", S.so ? "1" : "0"); } catch (er) {} marcarEsq(); return; }
     if (pesAccao(a, t)) return;
@@ -1628,6 +1681,9 @@
       else S.tnovo = null;
     }
     else if (t.hasAttribute("data-ent-bq")) { S.bq = !S.bq; S.sujo = true; }
+    else if (t.hasAttribute("data-ent-conctira")) { S.area.conc.splice(+t.getAttribute("data-ent-conctira"), 1); areaRefazer(); S.sujo = true; }
+    else if (t.hasAttribute("data-ent-sens")) { var gid = t.getAttribute("data-ent-sens"); S.sens[gid] = !S.sens[gid]; S.sujo = true; }
+    else if (t.hasAttribute("data-ent-gtira")) { S.gnovos.splice(+t.getAttribute("data-ent-gtira"), 1); S.sujo = true; }
     else if (t.hasAttribute("data-ent-rq")) { S.rq = !S.rq; S.sujo = true; }
     else if (t.hasAttribute("data-ent-perfil")) { var np = t.getAttribute("data-ent-perfil"); if (np !== S.perfil) { S.perfil = np; perfil(np); S.sujo = true; } }
     else if (t.hasAttribute("data-ent-bacia")) { var b = t.getAttribute("data-ent-bacia"); S.bacias[b] = !S.bacias[b]; S.sujo = true; }
@@ -1645,6 +1701,8 @@
   D.addEventListener("input", function (e) {
     var el = e.target; if (!el || !el.id) return;
     if (el.id === "ipr-ent-q") { S.f.q = el.value; var l = D.getElementById("ipr-ent-lista"); if (l) l.innerHTML = listaMods(); return; }
+    if (el.id === "ipr-ent-fil") { S.fil = el.value; S.sujo = true; return; }
+    if (el.id === "ipr-ent-gnome") { S.gnome = el.value; return; }
     if (el.id === "ipr-ent-desc") { var antes = S.desc.trim().length >= 10; S.desc = el.value; S.sujo = true; if (antes !== (S.desc.trim().length >= 10)) { var p0 = el.selectionStart; wiz(true); var d2 = D.getElementById("ipr-ent-desc"); if (d2) { d2.focus(); try { d2.setSelectionRange(p0, p0); } catch (x) {} } } }
   }, true);
   D.addEventListener("change", function (e) {
@@ -1652,6 +1710,7 @@
     if (el.id === "ipr-ent-fonte") { S.f.fonte = el.value; var l = D.getElementById("ipr-ent-lista"); if (l) l.innerHTML = listaMods(); }
     if (el.id === "ipr-ent-zona") { S.f.zona = el.checked; var l2 = D.getElementById("ipr-ent-lista"); if (l2) l2.innerHTML = listaMods(); }
   }, true);
+  D.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && (e.target.id === "ipr-ent-conc" || e.target.id === "ipr-ent-gnome")) { e.preventDefault(); var bt = D.querySelector(e.target.id === "ipr-ent-conc" ? "[data-ent='concjunta']" : "[data-ent='gjunta']"); if (bt) bt.click(); } }, true);
   D.addEventListener("keydown", function (e) { if (e.key === "Escape" && D.getElementById("ipr-ent-wiz")) { if (S.sujo && PODE) guardar(D.querySelector("#ipr-ent-wiz [data-ent='sair']")); else wiz(false); } });
 
   // ---------- Arranque ----------
