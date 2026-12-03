@@ -1,4 +1,9 @@
 /* IPR Atlas · entidade.js (12/11/2026; cópia do Núcleo com as correcções de 19/11: pontos 15, 16 e 17 da fila, Bernardo 18/11; 3/12: «Fechar» guarda as alterações e o perfil já escolhido não repõe os módulos, Bernardo 20/11). Terracrua Design. Só acrescenta; não mexe noutros ficheiros.
+   3/12/2026, 18h31 (Nuno: «avançar com isso tudo, publicar já hoje»): revisão do configurador. O primeiro passo passa a ser o
+   tipo de organização (os 14 tipos do m94400 e «Outro», com frase obrigatória); os módulos arrumam-se nas famílias do painel de
+   camadas, com módulos novos que lêem o catálogo por grupo e subgrupo (cheias, relevo fino, PDM municipal, SRUP, energia, PAER,
+   geologia, minas, floresta, habitats ZEC, clima, ambiente, OpenStreetMap); filtros por família, fonte, zona e nome; blocos
+   «ligados», «sugeridos» e «mais»; Bacias e Repovoamento só aparecem a quem interessam. O tipo guarda-se pelo m120141.
    Nuno, 12/11/2026, 20h52: «Gostava de termos este assistente e que este assistente realmente funcione. [...] para este tipo
    de entidade, o painel vem [...] no bloco lateral direito. Da esquerda fica as camadas, o da direita fica o bloco de painel.
    [...] Quando uma pessoa seleciona, tem mesmo que aparecer.» Primeira entidade: ADXTUR (Aldeias do Xisto).
@@ -99,6 +104,107 @@
   ];
   if (X.mods) X.mods.forEach(function (m) { if (!m.k) m.k = []; MOD.push(m); });
   var TODOS = MOD.map(function (m) { return m.id; });
+
+  // ---------- 3/12/2026: módulos que lêem o catálogo (q = [grupos, subgrupo]); camadas novas entram sozinhas ----------
+  [
+    ["n_relevo", "lidar", "Relevo fino: vistas do terreno", "Relevo multidireccional, céu visível, abertura, relevo local e VAT (da Base Cartográfica)", [["lidar", "base"], /Relevo fino/]],
+    ["n_basecart", "lidar", "Base Cartográfica: hidrologia, morfologia e erosão", "Camadas LiDAR da Base Cartográfica da organização", [["lidar", "base"], /Base Cartogr.*(Hidrolog|Morfolog|Eros|Terreno base)/]],
+    ["n_pdm", "cond", "PDM municipal: planos e condicionantes", "Plantas de condicionantes, planos municipais e património municipal", [["cond", "base"], /PDM|Planos municipais|Património municipal/]],
+    ["n_srup", "cond", "Servidões e restrições de utilidade pública (SRUP)", "Servidões oficiais da DGT: estradas, ferrovia, linhas, marcos, defesa, aeronáutica e outras", [["cond"], /Servidões|SRUP/]],
+    ["n_litoral", "cond", "Litoral e programas da orla costeira", "Faixas e regimes do litoral (POC)", [["cond"], /Litoral/]],
+    ["n_classif", "cond", "Áreas classificadas e zonas de caça", "Áreas classificadas, zonas de caça e lazer", [["cond", "nat"], /Áreas classificadas|Caça/]],
+    ["n_energia", "energia", "Energia (DGEG)", "Linhas, centrais, parques e licenças de energia", [["cond"], /Energia/]],
+    ["n_paer", "energia", "Zonas para renováveis (PAER)", "Áreas de aceleração e exclusão para energias renováveis", [["solo", "cond"], /PAER/]],
+    ["n_fogomun", "fogo", "Fogo municipal e prioridades de defesa", "Planos municipais, prioridades de defesa e interfaces urbano-florestais", [["fogo"], /Fogo municipal|Prioridades|Interfaces/]],
+    ["n_recorr", "fogo", "Recorrência e severidade dos fogos", "Quantas vezes ardeu e com que severidade", [["fogo"], /Recorr/]],
+    ["n_cheias", "agua", "Cheias T20, T100 e T1000", "Áreas, profundidade e perigosidade de cheia; cheias municipais", [["agua", "cond"], /Cheias|Inundações/]],
+    ["n_subt", "agua", "Águas subterrâneas e captações", "Massas e unidades subterrâneas, captações e armazenamento", [["agua"], /Subterrânea|Captações|Armazenamento/]],
+    ["n_estado", "agua", "Estado, pressões e escassez da água", "Estado das massas de água, pressões, escassez e zonas protegidas", [["agua"], /Estado das águas|Pressões|Escassez|Protecção/]],
+    ["n_baciasipr", "agua", "Bacias LiDAR do IPR", "Bacias, sub-bacias e micro-bacias delimitadas pelo IPR sobre o LiDAR", [["agua"], /IPR basins|Bacias.*IPR/]],
+    ["n_banhos", "agua", "Zonas balneares e estações", "Águas balneares e estações de monitorização", [["agua"], /Banhos|Estações/]],
+    ["n_geol", "solo", "Geologia", "Cartas geológicas e unidades do LNEG", [["solo"], /Geolog/]],
+    ["n_minas", "solo", "Recursos minerais e minas", "Ocorrências minerais (LNEG), concessões e direitos mineiros (DGEG)", [["solo"], /Recursos minerais|Minas/]],
+    ["n_floresta", "flor", "Floresta, PROF e corredores", "Povoamentos, regime florestal, PROF e corredores ecológicos", [["solo", "nat"], /Floresta|Corredores/]],
+    ["n_veget", "flor", "Vegetação e perdas de coberto", "Densidade de copa, sebes, habitats e perdas de vegetação", [["solo"], /Vegetação/]],
+    ["n_habzec", "nat", "Habitats do Anexo I em ZEC", "Habitats protegidos, ZEC e Rede Natura no país", [["nat"], /Habitats/]],
+    ["n_esp", "nat", "Espécies e biodiversidade (GBIF)", "Ocorrências de espécies por grupo", [["nat"], /GBIF|Esp[eé]cies/]],
+    ["n_clima", "nat", "Clima e bioclima", "Clima e bioclima do Atlas do Ambiente; água e clima por satélite (NASA GIBS)", [["nat"], /Clima|Bioclima|GIBS/]],
+    ["n_eem", "nat", "Estrutura ecológica municipal", "Estrutura ecológica dos planos municipais", [["nat"], /Estrutura ecológica/]],
+    ["n_amb", "amb", "Ambiente: AIA, Seveso, emissões e ar", "Avaliação de impacte, estabelecimentos Seveso, PRTR, CELE e qualidade do ar", [["amb"], /./]],
+    ["n_osm", "serv", "Comércio, serviços e povoamento", "Comércio, saúde, educação, transportes e povoamento (OpenStreetMap)", [["mgeral"], /./]],
+    ["n_osmnat", "serv", "Natureza e lazer (OpenStreetMap)", "Trilhos, miradouros, parques e lazer", [["ref"], /Natureza e lazer/]],
+    ["n_cartmun", "prop", "Cartografia municipal 1:10 000", "Cartografia de referência dos municípios", [["prop"], /Cartografia municipal/]]
+  ].forEach(function (a) { MOD.push({id: a[0], fam: a[1], g: "_" + a[1], n: a[2], d: a[3], q: a[4], eb: "Analyzer", ids: [], k: []}); });
+  // Famílias: as mesmas do painel de camadas, pela mesma ordem; os módulos de planeamento SOT-IPR ficam numa família própria.
+  var FAM = [
+    ["org", "Desta organização", "módulos feitos para vós"],
+    ["lidar", "Relevo e Base LiDAR", "MDT, curvas, declives, cumeadas e vistas do terreno"],
+    ["prop", "Propriedade e limites", "cadastro, BUPi, IFAP, CAOP"],
+    ["cond", "Condicionantes", "REN, RAN, PDM, servidões, litoral, áreas classificadas"],
+    ["energia", "Energia e infra-estruturas", "DGEG e PAER"],
+    ["fogo", "Fogo", "ardidas, perigosidade, gestão de combustível"],
+    ["agua", "Água", "bacias, rede, cheias, subterrâneas, estado"],
+    ["solo", "Solo e geologia", "solos, erosão, geologia, recursos minerais"],
+    ["flor", "Floresta e ocupação", "COS, floresta, vegetação"],
+    ["nat", "Natureza e clima", "habitats, espécies, clima"],
+    ["amb", "Ambiente e actividades", "AIA, Seveso, emissões, ar"],
+    ["serv", "Serviços, património e referência", "aldeias, acessos, serviços, património"],
+    ["agro", "Produção agrícola", "rede de associados, mercados, certificação"],
+    ["gestao", "Planeamento e gestão (SOT-IPR)", "repovoamento, design, governação, observatório"]
+  ];
+  var FAM_DE = {delim: "agua", base: "lidar", hidro: "agua", keyline: "lidar", infil: "agua", nasc: "agua", cheias: "agua", solos: "solo", ocup: "flor", bio: "nat",
+    fogo: "fogo", perigo: "fogo", risco: "fogo", cond: "cond", cadastro: "prop", aldeias: "serv", presenca: "gestao", serv: "serv", econ: "gestao", terras: "prop",
+    capitais: "gestao", patr: "serv", capac: "gestao", acolh: "gestao", dagua: "gestao", dresto: "gestao", comissao: "gestao", publico: "gestao", ancora: "gestao", obsv: "gestao"};
+  MOD.forEach(function (m) { if (!m.fam) m.fam = FAM_DE[m.id] || (m.g === "agro" ? "agro" : "org"); });
+  // Tipos de organização (os do m94400, mais «Outro»). p = perfil antigo equivalente (o servidor só conhece esses); bac e repo
+  // dizem se os passos Bacias e Repovoamento aparecem; on = módulos ligados à partida; sug = sugeridos (no topo, desligados).
+  var TORG = [
+    {id: "municipio", n: "Município", d: "Câmaras municipais: urbanismo, PDM, protecção civil, ambiente", p: "municipio", bac: 1, repo: 1,
+      on: ["hidro", "infil", "nasc", "cheias", "n_cheias", "fogo", "perigo", "risco", "n_fogomun", "cond", "n_pdm", "n_srup", "cadastro", "terras", "ocup", "bio", "serv", "n_osm", "n_amb", "presenca", "publico", "ancora", "dagua", "comissao"],
+      sug: ["n_litoral", "n_energia", "n_paer", "solos", "n_geol", "n_minas", "n_floresta", "n_habzec", "n_clima", "n_estado", "n_subt", "capitais", "econ", "n_relevo", "n_cartmun", "n_eem"]},
+    {id: "freguesia", n: "Junta de Freguesia", d: "Juntas: caminhos, espaço público, linhas de água, ocorrências dos fregueses", p: "municipio", bac: 1,
+      on: ["hidro", "nasc", "cheias", "fogo", "perigo", "cond", "n_pdm", "cadastro", "serv", "n_osm", "publico", "ocup"],
+      sug: ["n_fogomun", "n_srup", "n_floresta", "n_habzec", "bio", "infil", "patr", "n_cheias"]},
+    {id: "florestal", n: "Associação florestal / ZIF", d: "Associações florestais, entidades gestoras de ZIF, baldios, OIGP", p: "conservacao", bac: 1, repo: 1,
+      on: ["hidro", "nasc", "fogo", "perigo", "risco", "n_recorr", "n_fogomun", "cadastro", "terras", "ocup", "n_floresta", "n_veget", "solos", "bio", "cond", "n_relevo"],
+      sug: ["n_geol", "n_habzec", "n_esp", "n_clima", "cheias", "infil", "n_srup", "ancora", "n_baciasipr"]},
+    {id: "atelier", n: "Gabinete ou ateliê", d: "Arquitectura paisagista, engenharia, topografia, desenho de projecto", p: "profissional",
+      on: ["hidro", "keyline", "infil", "nasc", "cond", "n_pdm", "n_srup", "cadastro", "solos", "n_geol", "ocup", "cheias", "n_relevo", "n_basecart"],
+      sug: ["fogo", "perigo", "bio", "n_habzec", "n_floresta", "n_energia", "n_paer", "n_amb", "n_osm", "n_clima", "n_cartmun", "patr", "n_cheias"]},
+    {id: "propriedade", n: "Propriedade ou projecto privado", d: "Quintas, herdades, projectos de um proprietário", p: "propriedade", repo: 1,
+      on: ["hidro", "keyline", "infil", "nasc", "cond", "cadastro", "solos", "n_geol", "ocup", "fogo", "perigo", "cheias", "n_relevo", "n_basecart"],
+      sug: ["bio", "n_habzec", "n_floresta", "n_clima", "n_subt", "n_srup", "terras", "dagua"]},
+    {id: "carbono", n: "Carbono e restauro", d: "Projectos de carbono, restauro ecológico, créditos de biodiversidade", p: "conservacao", bac: 1, repo: 1,
+      on: ["hidro", "infil", "ocup", "n_floresta", "n_veget", "solos", "fogo", "perigo", "n_recorr", "bio", "n_habzec", "n_esp", "cadastro", "n_clima"],
+      sug: ["cond", "n_srup", "cheias", "n_estado", "n_geol", "risco", "ancora"]},
+    {id: "risco", n: "Tecnologia e risco", d: "Empresas de risco, seguros, pós-incêndio, monitorização", p: "municipio", bac: 1,
+      on: ["fogo", "perigo", "risco", "n_recorr", "n_fogomun", "cheias", "n_cheias", "hidro", "infil", "cond", "n_srup", "n_energia", "n_amb", "n_osm", "serv", "solos"],
+      sug: ["cadastro", "ocup", "n_floresta", "n_estado", "n_clima", "n_geol", "n_relevo"]},
+    {id: "educacao", n: "Educação e juventude", d: "Escolas, escutismo, centros de educação ambiental", p: "conservacao",
+      on: ["hidro", "nasc", "solos", "n_geol", "bio", "n_habzec", "n_esp", "n_clima", "patr", "ocup"],
+      sug: ["fogo", "perigo", "cheias", "n_osmnat", "n_osm", "publico"]},
+    {id: "ong", n: "ONG de ambiente", d: "Associações e fundações de ambiente com intervenção no terreno", p: "conservacao", bac: 1, repo: 1,
+      on: ["hidro", "nasc", "cond", "n_srup", "bio", "n_habzec", "n_esp", "n_amb", "cheias", "ocup", "publico", "ancora"],
+      sug: ["cadastro", "fogo", "perigo", "n_floresta", "n_energia", "n_paer", "n_clima", "n_estado", "terras"]},
+    {id: "conservacao", n: "Conservação e rewilding", d: "Gestão de fauna, reservas, rewilding, espécies sensíveis", p: "conservacao", bac: 1, repo: 1,
+      on: ["hidro", "nasc", "bio", "n_habzec", "n_esp", "n_floresta", "ocup", "cond", "cheias", "n_clima", "publico"],
+      sug: ["cadastro", "terras", "fogo", "perigo", "n_recorr", "solos", "n_geol", "n_amb", "patr"]},
+    {id: "condominio", n: "Condomínio de aldeia", d: "Vizinhos que gerem em conjunto a defesa e os espaços comuns de uma aldeia", p: "rede",
+      on: ["cadastro", "fogo", "perigo", "n_fogomun", "ocup", "n_floresta", "serv", "n_osm", "nasc", "publico"],
+      sug: ["cond", "hidro", "cheias", "n_veget"]},
+    {id: "aldeias", n: "Rede de aldeias", d: "Redes de aldeias, desenvolvimento local, património e visitação", p: "rede", bac: 1, repo: 1,
+      on: ["cadastro", "cond", "n_pdm", "fogo", "perigo", "hidro", "nasc", "cheias", "serv", "n_osm", "patr", "publico", "presenca"],
+      sug: ["ocup", "n_floresta", "bio", "n_osmnat", "terras", "capitais", "capac", "acolh"]},
+    {id: "agricola", n: "Associação ou cooperativa agrícola", d: "Associações de agricultores, cooperativas, produtores", p: "associacao", bac: 1,
+      on: ["cadastro", "cond", "solos", "infil", "hidro", "n_subt", "ocup", "n_clima", "rprod", "mercados", "conv", "fert", "rega", "clima"],
+      sug: ["fogo", "perigo", "n_estado", "pecu", "sem", "biof", "tecn", "educ", "n_geol"]},
+    {id: "imobiliaria", n: "Imobiliária e investimento rústico", d: "Imobiliárias, fundos e investidores em prédios rústicos", p: "propriedade",
+      on: ["cadastro", "cond", "n_pdm", "n_srup", "hidro", "cheias", "fogo", "perigo", "n_relevo", "n_osm", "ocup"],
+      sug: ["n_energia", "n_paer", "n_amb", "solos", "n_geol", "n_cartmun", "terras"]},
+    {id: "outro", n: "Outro", d: "A vossa organização não se revê em nenhum dos tipos: escolhem tudo à mão", p: "propriedade", on: [], sug: []}
+  ];
+  function torg(id) { return TORG.filter(function (t) { return t.id === id; })[0] || TORG[TORG.length - 1]; }
+  var DO_PERFIL = {rede: "aldeias", municipio: "municipio", bacia: "ong", propriedade: "propriedade", profissional: "atelier", associacao: "agricola", conservacao: "conservacao"};
   var PERFIS = [
     {id: "rede", n: "Rede de aldeias", d: "Redes e associações de desenvolvimento local", a: "sub-bacia de cada aldeia e mapa público", on: TODOS},
     {id: "municipio", n: "Município", d: "Câmaras municipais e juntas de freguesia", a: "bacias do concelho e plano de fixação", on: ["delim", "base", "hidro", "infil", "fogo", "perigo", "risco", "cond", "cadastro", "aldeias", "presenca", "serv", "econ", "terras", "capitais", "capac", "acolh", "dagua", "comissao", "publico", "ancora", "obsv"]},
@@ -137,14 +243,32 @@
   try { if (W.localStorage.getItem("ipr_ent_so") === "0") S.so = false; } catch (e) {}
   (C.bacias && C.bacias.length ? C.bacias : BACIAS.map(function (b) { return b.id; })).forEach(function (b) { S.bacias[b] = true; });
   (C.cats && C.cats.length ? C.cats : CATS.map(function (c) { return c[0]; })).forEach(function (c) { S.cats[c] = true; });
-  if (C.modulos && C.modulos.length) C.modulos.forEach(function (m) { S.mods[m] = true; }); else perfil(S.perfil);
+  // 3/12/2026: tipo guardado (m120141) > tipo da organização (m94400) > equivalente do perfil antigo.
+  var XT = (W.IPR_ENT_TIPO || {})[ENT.id] || {};
+  S.tipo = XT.tipo || (XT.tipo_org && TORG.some(function (t) { return t.id === XT.tipo_org; }) ? XT.tipo_org : (DO_PERFIL[S.perfil] || "outro"));
+  S.desc = XT.desc || ""; S.bq = XT.bq === undefined ? !!(C.bacias && C.bacias.length) : !!XT.bq; S.rq = !!XT.rq;
+  S.f = {fam: "", q: "", fonte: "", zona: true};
+  if (C.modulos && C.modulos.length) C.modulos.forEach(function (m) { S.mods[m] = true; }); else tipoPor(S.tipo);
+  function tipoPor(t) { var o = torg(t); S.mods = {}; o.on.forEach(function (m) { S.mods[m] = true; }); S.perfil = o.p; }
+  function ajustado() { var o = torg(S.tipo), a = {}; o.on.forEach(function (m) { a[m] = 1; }); return MOD.some(function (m) { return !m.lock && !!S.mods[m.id] !== !!a[m.id]; }); }
+  function verBacias() { var o = torg(S.tipo); return !!(o.bac || (S.tipo === "outro" && S.bq) || (C.bacias && C.bacias.length) || X.bacias || AGRO || ENT.id === "adxtur"); }
+  function verRepo() { var o = torg(S.tipo); return !!(o.repo || (S.tipo === "outro" && S.rq) || X.passo4 || X.fases || S.mods.capac || S.mods.acolh); }
+  function passos() { var p = [["tipo", "Tipo de organização"]]; if (verBacias()) p.push(["bacias", "Bacias"]); p.push(["mods", "Módulos e camadas"]); if (verRepo()) p.push(["repo", "Repovoamento"]); p.push(["acessos", "Acessos e mapa público"], ["rever", "Rever e guardar"]); return p; }
   function perfil(p) { S.mods = {}; PERFIS.filter(function (x) { return x.id === p; })[0].on.forEach(function (m) { S.mods[m] = true; }); }
   function mod(id) { return MOD.filter(function (m) { return m.id === id; })[0]; }
   function on(m) { return !!(m.lock || S.mods[m.id]); }
   function falta(m) { return (m.precisa || []).filter(function (p) { return !on(mod(p)); }); }
   function activos() { return MOD.filter(function (m) { return on(m) && !falta(m).length; }); }
-  function existe(id) { return !!(W.IPRViz && W.IPRViz.catalogo.some(function (e) { return e.id === id; })); }
-  function cat(id) { return W.IPRViz ? W.IPRViz.catalogo.filter(function (e) { return e.id === id; })[0] : null; }
+  var RES_N = -1;
+  function res() {
+    var c = W.IPRViz && W.IPRViz.catalogo; if (!c || c.length === RES_N) return; RES_N = c.length;
+    MOD.forEach(function (m) { if (!m.q) return; var o = {}; c.forEach(function (e) { if (m.q[0].indexOf(e.g) >= 0 && m.q[1].test(String(e.sub || ""))) o[e.id] = 1; }); m.ids = Object.keys(o); });
+  }
+  function existe(id) { res(); return !!(W.IPRViz && W.IPRViz.catalogo.some(function (e) { return e.id === id; })); }
+  function cat(id) { res(); return W.IPRViz ? W.IPRViz.catalogo.filter(function (e) { return e.id === id; })[0] : null; }
+  // Camadas que o configurador pode desligar: as dos módulos antigos (lista fechada) e, nos módulos que lêem o catálogo, só as que
+  // ele próprio liga. Assim uma camada que a pessoa ligou à mão (um PDM, um trilho) não se apaga ao mexer noutro módulo.
+  function conhecidas() { var o = {}; MOD.forEach(function (m) { (m.q ? (m.liga || []) : m.ids).forEach(function (i) { o[i] = 1; }); }); return o; }
   function camadasEnt() { var o = {}; activos().forEach(function (m) { m.ids.forEach(function (i) { if (existe(i)) o[i] = 1; }); }); return Object.keys(o); }
   function nBacias() { return BACIAS.filter(function (b) { return S.bacias[b.id]; }).length; }
   function viz() { return W.__ipe && W.__ipe.viz; }
@@ -227,6 +351,15 @@
     "#ipr-ent-wiz .op .t{min-width:0}#ipr-ent-wiz .wb{overflow-x:hidden}" +
     "#ipr-ent-wiz .wf{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 20px;border-top:1px solid #2a2c25;flex-wrap:wrap}" +
     "#ipr-ent-wiz .res{font-size:12.5px;color:#A9AC9F}" +
+    "#ipr-ent-wiz .ipr-ent-fil{position:sticky;top:-16px;z-index:2;background:#16170f;padding:6px 0 10px;margin-bottom:4px;border-bottom:1px solid #2a2c25}" +
+    "#ipr-ent-wiz .ipr-ent-fil .pl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}" +
+    "#ipr-ent-wiz .ipr-ent-fil .pl button{all:unset;cursor:pointer;padding:4px 10px;border:1px solid #383A33;border-radius:12px;font-size:12px;color:#C3C5BC}" +
+    "#ipr-ent-wiz .ipr-ent-fil .pl button[aria-pressed=true]{background:#94BE39;border-color:#94BE39;color:#0f100b}" +
+    "#ipr-ent-wiz .ipr-ent-fil .ln{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px}" +
+    "#ipr-ent-wiz .ipr-ent-fil input[type=search],#ipr-ent-wiz .ipr-ent-fil select{background:#0f100b;color:#E6E7E0;border:1px solid #383A33;border-radius:2px;padding:6px 8px;font:inherit}" +
+    "#ipr-ent-wiz .ipr-ent-fil input[type=search]{flex:1;min-width:220px}" +
+    "#ipr-ent-wiz .ipr-ent-bl{margin:8px 0 6px;color:#8E9186;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}" +
+    "#ipr-ent-wiz .ipr-ent-mais{margin-top:8px}#ipr-ent-wiz .ipr-ent-mais summary{cursor:pointer;color:#A9AC9F;font-size:12.5px;margin-bottom:6px}" +
     "@media (max-width:800px){#ipr-ent-dir{position:fixed;top:auto;left:0;right:0;bottom:52px;width:auto;height:58vh;max-height:none;border-left:0;border-top:1px solid #383A33;border-radius:12px 12px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.35);z-index:60}#ipr-ent-dir.fechado{left:auto;right:8px;bottom:118px;height:auto;border-radius:6px}}";
   var st = D.createElement("style"); st.id = "ipr-ent-css"; st.textContent = css; (D.head || D.documentElement).appendChild(st);
 
@@ -238,8 +371,8 @@
     var v = viz(); if (!v) return;
     var setE = {}; camadasEnt().forEach(function (i) { setE[i] = 1; });
     // Desliga camadas de módulos que saíram (só as do catálogo do configurador, nunca as escolhas do utilizador fora dele).
-    var conhecidas = {}; MOD.forEach(function (m) { m.ids.forEach(function (i) { conhecidas[i] = 1; }); });
-    act().forEach(function (i) { if (conhecidas[i] && !setE[i]) try { v.ligar(i, false); } catch (e) {} });
+    var conh0 = conhecidas();
+    act().forEach(function (i) { if (conh0[i] && !setE[i]) try { v.ligar(i, false); } catch (e) {} });
     if (primeira && existe("bac_ib")) ["bacias", "rh"].forEach(function (i) { if (act().indexOf(i) >= 0) try { v.ligar(i, false); } catch (e) {} });
     if (primeira) activos().forEach(function (m) { (m.liga || []).forEach(function (i) { if (existe(i) && act().indexOf(i) < 0) try { v.ligar(i, true); } catch (e) {} }); });
     if (primeira && ZONA && W.__ipe.mapa && W.__ipe.mapa.fitBounds) try { W.__ipe.mapa.fitBounds(ZONA, {padding: 40, duration: 0}); } catch (e) {}
@@ -999,7 +1132,7 @@
     if (TAB === "pessoas") { p.classList.remove("fechado"); pPor(p, pessoasHtml()); return; }
     if (TAB === "fform" && FFORM) { p.classList.remove("fechado"); pPor(p, fformHtml(FFORM)); return; }
     var O = W.IPR_ORGS, papel = ""; if (O && O.lista) O.lista.forEach(function (o) { if (+o.id === ORGID) papel = o.papel || ""; });
-    var tipo = X.tipo || (PERFIS.filter(function (x) { return x.id === S.perfil; })[0] || {}).n || "";
+    var tipo = X.tipo || (S.tipo !== "outro" ? torg(S.tipo).n : "") || (PERFIS.filter(function (x) { return x.id === S.perfil; })[0] || {}).n || "";
     var h = '<div class="q"><div class="tipo">' + esc(tipo) + (papel ? " · " + esc(papel) : "") + '</div><h2>' + esc(ENT.nome) + "</h2></div>";
     h += '<div class="nums">' + (vivos() || numeros()).map(function (n) { return '<div class="n"><b>' + fmt(n[1]) + "</b><span>" + esc(n[0]) + "</span></div>"; }).join("") + "</div>";
     var px = proximo();
@@ -1322,36 +1455,81 @@
       (ls ? "<p><b>Camadas e fontes</b></p><ul>" + ls + "</ul>" : "<p>Este módulo ainda não tem camadas próprias no Atlas: entra como bloco no painel da direita.</p>") +
       (fora ? '<p class="s">' + fora + (fora === 1 ? " camada prevista ainda não está" : " camadas previstas ainda não estão") + " no Atlas.</p>" : "") + "</div>";
   }
+  // 3/12/2026: fonte de cada camada, para o filtro «Fonte».
+  var FONTES = [["DGT", /DGT|Direção-Geral do Território|SNIT|CAOP|SRUP|COS/i], ["APA", /APA|SNIAmb|SNIRH|PGRH/i], ["ICNF", /ICNF/i], ["LNEG", /LNEG/i], ["DGEG", /DGEG/i],
+    ["Municípios", /Munic|Câmara|PDM|PMDFCI/i], ["IPR", /IPR|LiDAR|Mapterhorn|Base Cartogr/i], ["OpenStreetMap", /OpenStreetMap|OSM/i], ["Europa e satélite", /Copernicus|EEA|NASA|GBIF|Sentinel|EOX/i]];
+  function fontesMod(m) { var o = {}; m.ids.forEach(function (i) { var c = cat(i); if (!c) return; var t = (c.fonte || "") + " " + (c.sub || "") + " " + (c.n || ""); FONTES.forEach(function (f) { if (f[1].test(t)) o[f[0]] = 1; }); }); return o; }
+  function naZona(m) {
+    if (!ZONA) return true; var b = [ZONA[0][0], ZONA[0][1], ZONA[1][0], ZONA[1][1]], ok = false, algum = false;
+    m.ids.forEach(function (i) { var c = cat(i); if (!c) return; algum = true; var x = c.bb; if (!x || x.length < 4 || (x[0] <= -170 && x[2] >= 170) || !(x[2] < b[0] || x[0] > b[2] || x[3] < b[1] || x[1] > b[3])) ok = true; });
+    return ok || !algum;
+  }
+  function passaFiltro(m) {
+    var f = S.f;
+    if (f.fam && m.fam !== f.fam) return false;
+    if (f.fonte && !fontesMod(m)[f.fonte]) return false;
+    if (f.zona && ZONA && !naZona(m)) return false;
+    if (f.q) { var q = f.q.toLowerCase(), t = (m.n + " " + m.d + " " + m.ids.map(function (i) { var c = cat(i); return c ? c.n + " " + (c.sub || "") : ""; }).join(" ")).toLowerCase(); if (t.indexOf(q) < 0) return false; }
+    return true;
+  }
+  function celMod(m) {
+    var f = falta(m), n = m.ids.filter(existe).length;
+    var sub = esc(m.d) + "<br>" + n + " camadas do Atlas" + (m.lock ? " · obrigatório" : "") + (f.length ? '<br><span style="color:#E3D49A">Precisa de: ' + f.map(function (x) { return esc(mod(x).n); }).join(", ") + "</span>" : "");
+    return '<div class="ipr-ent-cel">' + op("data-ent-mod", m.id, on(m), m.n, sub, m.eb, (m.lock ? " lock" : "") + (f.length ? " bl" : "")) + infoMod(m) + "</div>";
+  }
   function listaMods() {
-    return GRUPOS.map(function (g) {
-      var ms = MOD.filter(function (m) { return m.g === g[0]; });
+    res();
+    var o = torg(S.tipo), sug = {}; o.sug.forEach(function (i) { sug[i] = 1; });
+    var filtro = !!(S.f.fam || S.f.fonte || S.f.q), tot = 0;
+    var h = FAM.map(function (g) {
+      var ms = MOD.filter(function (m) { return m.fam === g[0] && (m.ids.length || !m.q) && passaFiltro(m); });
       if (!ms.length) return "";
-      return '<div class="gh">' + esc(g[1]) + "<span>" + esc(g[2]) + '</span></div><div class="gr">' + ms.map(function (m) {
-        var f = falta(m), n = m.ids.filter(existe).length;
-        var sub = esc(m.d) + "<br>" + n + " camadas do Atlas" + (m.lock ? " · obrigatório" : "") + (f.length ? '<br><span style="color:#E3D49A">Precisa de: ' + f.map(function (x) { return esc(mod(x).n); }).join(", ") + "</span>" : "");
-        return '<div class="ipr-ent-cel">' + op("data-ent-mod", m.id, on(m), m.n, sub, m.eb, (m.lock ? " lock" : "") + (f.length ? " bl" : "")) + infoMod(m) + "</div>";
-      }).join("") + "</div>";
+      tot += ms.length;
+      var a = ms.filter(on), b = ms.filter(function (m) { return !on(m) && sug[m.id]; }), c = ms.filter(function (m) { return !on(m) && !sug[m.id]; });
+      return '<div class="gh">' + esc(g[1]) + "<span>" + esc(g[2]) + " · " + a.length + " de " + ms.length + " ligados</span></div>" +
+        (a.length ? '<div class="ipr-ent-bl">Ligados para o vosso tipo</div><div class="gr">' + a.map(celMod).join("") + "</div>" : "") +
+        (b.length ? '<div class="ipr-ent-bl">Sugeridos</div><div class="gr">' + b.map(celMod).join("") + "</div>" : "") +
+        (c.length ? (filtro ? '<div class="ipr-ent-bl">Mais</div><div class="gr">' + c.map(celMod).join("") + "</div>"
+          : '<details class="ipr-ent-mais"><summary>Mais ' + c.length + (c.length === 1 ? " módulo" : " módulos") + "</summary><div class=\"gr\">" + c.map(celMod).join("") + "</div></details>") : "");
     }).join("");
+    return h || "<p class='ipr-ent-aviso'>Nenhum módulo com estes filtros. Limpe a pesquisa ou escolha «Todas».</p>";
+  }
+  function filtros() {
+    var h = '<div class="ipr-ent-fil"><div class="pl"><button type="button" data-ent-fam="" aria-pressed="' + !S.f.fam + '">Todas</button>' +
+      FAM.filter(function (g) { return MOD.some(function (m) { return m.fam === g[0] && (m.ids.length || !m.q); }); }).map(function (g) { return '<button type="button" data-ent-fam="' + g[0] + '" aria-pressed="' + (S.f.fam === g[0]) + '">' + esc(g[1]) + "</button>"; }).join("") + "</div>" +
+      '<div class="ln"><input type="search" id="ipr-ent-q" placeholder="Procurar módulo ou camada (ex.: cheias, PDM, geologia)" value="' + esc(S.f.q) + '" aria-label="Procurar módulo ou camada">' +
+      '<select id="ipr-ent-fonte" aria-label="Fonte"><option value="">Todas as fontes</option>' + FONTES.map(function (f) { return '<option' + (S.f.fonte === f[0] ? " selected" : "") + ">" + f[0] + "</option>"; }).join("") + "</select>" +
+      (ZONA ? '<label><input type="checkbox" id="ipr-ent-zona"' + (S.f.zona ? " checked" : "") + "> Só o que tem dados na nossa zona</label>" : "") + "</div></div>";
+    return h;
   }
   function passo() {
-    var s = S.passo, h = "";
-    if (s === 1) {
-      h = "<h2>Que tipo de entidade vai usar a plataforma?</h2><p class='lead'>O perfil escolhe os módulos de partida; no passo 3 pode mudá-los um a um. O método é o mesmo para todos: o que muda são os números de cada território.</p><div class='gr'>" +
-        PERFIS.map(function (p) { return op("data-ent-perfil", p.id, S.perfil === p.id, p.n, esc(p.d) + "<br>Arranca por: " + esc(p.a), p.on.length + " módulos"); }).join("") + "</div>";
-    } else if (s === 2) {
+    var PS = passos(); if (S.passo > PS.length) S.passo = PS.length;
+    var k = PS[S.passo - 1][0], h = "";
+    if (k === "tipo") {
+      var to = torg(S.tipo), aj = ajustado();
+      h = "<h2>Que tipo de organização é a vossa?</h2><p class='lead'>O tipo escolhe o ponto de partida: que módulos vêm ligados, quais ficam sugeridos e que passos aparecem. Depois pode ligar e desligar o que quiser, módulo a módulo.</p>" +
+        (S.tnovo ? "<div class='ipr-ent-aviso'>Mudou para «" + esc(torg(S.tnovo).n) + "». Quer manter os módulos que já tem ou repor os do novo tipo? <span style='display:inline-flex;gap:8px;margin-left:6px'><button type='button' class='ipr-ent-b' data-ent='tmanter'>Manter os meus</button><button type='button' class='ipr-ent-b p' data-ent='trepor'>Repor os do novo tipo</button></span></div>" : "") +
+        "<div class='gr'>" + TORG.map(function (t) { return op("data-ent-tipo", t.id, S.tipo === t.id, t.n, esc(t.d), t.id === "outro" ? "à medida" : t.on.length + " ligados · " + t.sug.length + " sugeridos"); }).join("") + "</div>" +
+        (aj && S.tipo !== "outro" ? "<p class='s' style='margin-top:10px;color:#B8A83A'>" + esc(to.n) + " · ajustado à mão</p>" : "");
+      if (S.tipo === "outro") {
+        h += "<div class='gh'>Conte-nos o que faz a vossa organização</div><textarea id='ipr-ent-desc' rows='3' maxlength='400' placeholder='Em poucas palavras: o que fazem, onde e com quem.' style='width:100%;box-sizing:border-box;background:#0f100b;color:#E6E7E0;border:1px solid #383A33;border-radius:2px;padding:8px;font:inherit'>" + esc(S.desc) + "</textarea>" +
+          (S.desc.trim().length < 10 ? "<p class='ipr-ent-aviso'>Escreva pelo menos uma frase para continuar.</p>" : "") +
+          "<div class='gh'>Duas perguntas</div><div class='gr'>" + op("data-ent-bq", "1", S.bq, "Querem trabalhar por bacias hidrográficas?", "Mostra o passo das bacias") + op("data-ent-rq", "1", S.rq, "Fazem plantações ou repovoamento?", "Mostra o passo do repovoamento") + "</div>";
+      }
+    } else if (k === "bacias") {
       h = X.passo2 ? "<h2>" + esc(X.passo2[0]) + "</h2><p class='lead'>" + esc(X.passo2[1]) + "</p>" : AGRO ? "<h2>Em que bacias estão os vossos associados?</h2><p class='lead'>Uma rede nacional também se lê pela água: cada exploração é colocada na sua bacia, e as métricas da rede somam-se por bacia antes de se somarem pelo país.</p>"
         : "<h2>Em que bacias está o vosso território?</h2><p class='lead'>A primeira decisão é sempre a bacia. A água não reconhece concelhos: cada aldeia é colocada na sua sub-bacia antes de qualquer outra camada.</p>";
       h += BACIAS.length ? "<div class='gr'>" + BACIAS.map(function (b) { return op("data-ent-bacia", b.id, !!S.bacias[b.id], b.n, esc(b.a.join(", ")), b.nota); }).join("") + "</div>" + (nBacias() ? "" : "<p class='ipr-ent-aviso'>Escolha pelo menos uma bacia.</p>")
         : "<p class='ipr-ent-aviso'>As bacias desta entidade ainda não estão carregadas. A equipa do IPR delimita-as com o LiDAR na Fase 1; até lá, use a camada Bacias hidrográficas no mapa.</p>";
-    } else if (s === 3) {
-      h = "<h2>Que módulos ligar?</h2><p class='lead'>Os módulos seguem as estruturas de <i>A Arquitectura Bioregional</i> e as fases do SOT-IPR. A ordem não se configura: o design só abre com a água; desligar a hidrografia desliga a estrutura hídrica e o que depende dela.</p>" + listaMods();
-    } else if (s === 4) {
+    } else if (k === "mods") {
+      h = "<h2>Que módulos e camadas ligar?</h2><p class='lead'>Arrumados como no painel de camadas. Em cada família vêm primeiro os ligados para o vosso tipo, depois os sugeridos; os outros estão em «Mais». A ordem não se configura: o design só abre com a água.</p>" + filtros() + "<div id='ipr-ent-lista'>" + listaMods() + "</div>";
+    } else if (k === "repo") {
       h = (X.passo4 ? "<h2>" + esc(X.passo4[0]) + "</h2><p class='lead'>" + esc(X.passo4[1]) + "</p><div class='gr'>" : AGRO ? "<h2>Novos agricultores: quantos, onde, por que ordem</h2><p class='lead'>Cada produtor que se instala é uma família no território. O número de novas explorações por bacia vem da capacidade de suporte (solo, água, mercado), não de uma meta.</p><div class='gr'>"
         : "<h2>Repovoamento: quanta gente, que perfis, por que ordem</h2><p class='lead'>O tecto de famílias de cada sub-bacia vem da capacidade de suporte, não de uma meta. Dentro do tecto, cada fase de chegada só abre quando a anterior criou as condições.</p><div class='gr'>") +
         (X.fases || [["1 · Os que mantêm", "Parcelas abandonadas, casas recuperáveis, manutenção de floresta, água e caminhos", "água e acessos mantidos"], ["2 · Os que produzem para dentro", "Solos com aptidão, água no Verão, zonas de uso diário junto à aldeia", "base alimentar local"], ["3 · Os que produzem para fora", "Cadeias de valor compatíveis com a bacia", "rendimento a entrar na bacia"], ["4 · Os que prestam serviços", "Massa crítica por aldeia face ao limiar de cada serviço", "uma família com filhos pode ficar"]]).map(function (c) {
           return '<div class="op lock" style="cursor:default"><span class="t"><b>' + c[0] + "</b><span>" + c[1] + '</span><span style="color:#B8A83A">Abre a seguinte quando: ' + c[2] + "</span></span></div>"; }).join("") + "</div>" + (X.fases && !X.repo ? "" : "<div class='gr' style='margin-top:10px'>" +
         op("data-ent-mod", "capac", on(mod("capac")), mod("capac").n, esc(mod("capac").d)) + op("data-ent-mod", "acolh", on(mod("acolh")), mod("acolh").n, esc(mod("acolh").d)) + "</div>");
-    } else if (s === 5) {
+    } else if (k === "acessos") {
       h = "<h2>Quem acede e o que fica público</h2><p class='lead'>Cada decisão fica na menor escala capaz de a resolver bem. Nenhum contributo do mapa público aparece sem moderação, e nada identifica proprietários ou residentes.</p>" +
         "<div class='gh'>Papéis</div><div class='gr'>" + (X.papeis || (AGRO ? [["Direcção", "Tudo · configura e modera"], ["Equipa técnica do IPR", "Tudo · camadas e validação"], ["Técnicos da associação", "Assistência técnica e formação, todas as explorações"], ["Associado", "A sua exploração e a sua bacia"], ["Público", "Mercados e mapa público, contributos moderados"]] : [["Coordenação", "Tudo · configura e modera"], ["Equipa técnica do IPR", "Tudo · camadas e validação"], ["Município", "O seu concelho e as suas bacias"], ["Aldeia", "A sua aldeia e a sua sub-bacia"], ["Público", "Mapa público, contributos moderados"]])).map(function (r) { return '<div class="op lock"><span class="t"><b>' + r[0] + "</b><span>" + r[1] + "</span></span></div>"; }).join("") +
         "</div><div class='gh'>" + esc(X.catsTitulo || "Categorias do mapa público") + "</div><div class='gr'>" + CATS.map(function (c) { return op("data-ent-cat", c[0], !!S.cats[c[0]], c[1]); }).join("") + "</div>" +
@@ -1359,7 +1537,7 @@
     } else {
       var am = activos();
       h = "<h2>Rever e guardar</h2><p class='lead'>A plataforma é vossa durante a subscrição. Em cada renovação podem sair e levar o Atlas Territorial Integrado completo (GeoPackage, projecto QGIS e QField, base de dados, documentos e configuração) e uma cópia das camadas do IPR recortada à vossa área, pela bacia e com margem.</p><div class='gr'>" +
-        '<div class="op lock"><span class="t"><b>' + esc(PERFIS.filter(function (p) { return p.id === S.perfil; })[0].n) + "</b><span>" + (BACIAS.length ? nBacias() + " bacias · " : "") + am.length + " módulos activos · " + camadasEnt().length + " camadas disponíveis à esquerda · " + am.length + " blocos no painel</span></span></div>" +
+        '<div class="op lock"><span class="t"><b>' + esc(torg(S.tipo).n + (ajustado() && S.tipo !== "outro" ? " · ajustado à mão" : "")) + "</b><span>" + (BACIAS.length ? nBacias() + " bacias · " : "") + am.length + " módulos activos · " + camadasEnt().length + " camadas disponíveis à esquerda · " + am.length + " blocos no painel</span></span></div>" +
         '<div class="op lock"><span class="t"><b>Acompanhamento técnico do IPR</b><span>Incluído na Fase 1: delimitação, auditorias e linha de base do Observatório</span></span></div></div>';
     }
     return h;
@@ -1375,14 +1553,16 @@
     var w = D.getElementById("ipr-ent-wiz");
     if (abrir === false) { if (w) w.remove(); return; }
     if (!w) { w = D.createElement("div"); w.id = "ipr-ent-wiz"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "Configurar a plataforma da entidade"); D.body.appendChild(w); }
-    var y = w.querySelector(".wb") ? w.querySelector(".wb").scrollTop : 0, s = S.passo, bloq = s === 2 && BACIAS.length && !nBacias();
-    w.innerHTML = "<div><div class='wh'><small>IPR Atlas · Sistema Operativo Territorial · " + esc(ENT.nome) + (PODE ? "" : " · só leitura") + "</small><div style='display:flex;justify-content:space-between;font-size:12.5px;margin-top:4px'><span>Passo " + s + " de 6 · " + PASSOS[s - 1] + "</span><span>Pode voltar atrás em qualquer passo</span></div><div class='bar'><i style='width:" + Math.round(s / 6 * 100) + "%'></i></div></div>" +
+    var PS = passos(); if (S.passo > PS.length) S.passo = PS.length;
+    var y = w.querySelector(".wb") ? w.querySelector(".wb").scrollTop : 0, s = S.passo, NP = PS.length, kk = PS[s - 1][0],
+      bloq = (kk === "bacias" && BACIAS.length && !nBacias()) || (kk === "tipo" && (S.tnovo || (S.tipo === "outro" && S.desc.trim().length < 10)));
+    w.innerHTML = "<div><div class='wh'><small>IPR Atlas · Sistema Operativo Territorial · " + esc(ENT.nome) + (PODE ? "" : " · só leitura") + "</small><div style='display:flex;justify-content:space-between;font-size:12.5px;margin-top:4px'><span>Passo " + s + " de " + NP + " · " + PS[s - 1][1] + "</span><span>Pode voltar atrás em qualquer passo</span></div><div class='bar'><i style='width:" + Math.round(s / NP * 100) + "%'></i></div></div>" +
       "<div class='wb'>" + passo() + "</div><div class='wf'><button type='button' class='ipr-ent-b' data-ent='voltar'" + (s === 1 ? " disabled" : "") + ">← Voltar</button><span class='res'>" + resumo() + "</span><span style='display:flex;gap:8px'><button type='button' class='ipr-ent-b' data-ent='sair'>" + (S.sujo && PODE ? "Guardar e fechar" : "Fechar") + "</button>" +
-      (s < 6 ? "<button type='button' class='ipr-ent-b p' data-ent='seguinte'" + (bloq ? " disabled" : "") + ">Seguinte →</button>" : (PODE ? "<button type='button' class='ipr-ent-b p' data-ent='guardar'>Guardar e aplicar</button>" : "")) + "</span></div></div>";
+      (s < NP ? "<button type='button' class='ipr-ent-b p' data-ent='seguinte'" + (bloq ? " disabled" : "") + ">Seguinte →</button>" : (PODE ? "<button type='button' class='ipr-ent-b p' data-ent='guardar'>Guardar e aplicar</button>" : "")) + "</span></div></div>";
     var wb = w.querySelector(".wb"); if (wb) wb.scrollTop = y;
   }
   function guardar(btn) {
-    var cfg = {perfil: S.perfil, bacias: Object.keys(S.bacias).filter(function (k) { return S.bacias[k]; }), modulos: Object.keys(S.mods).filter(function (k) { return S.mods[k]; }), cats: Object.keys(S.cats).filter(function (k) { return S.cats[k]; }), feito: true};
+    var cfg = {tipo: S.tipo, desc: S.tipo === "outro" ? S.desc.trim() : "", bq: S.bq ? 1 : 0, rq: S.rq ? 1 : 0, ajustado: ajustado() ? 1 : 0, perfil: torg(S.tipo).p, bacias: Object.keys(S.bacias).filter(function (k) { return S.bacias[k]; }), modulos: Object.keys(S.mods).filter(function (k) { return S.mods[k]; }), cats: Object.keys(S.cats).filter(function (k) { return S.cats[k]; }), feito: true};
     if (btn) { btn.disabled = true; btn.textContent = "A guardar…"; }
     fetch(ENT.rest, {method: "POST", credentials: "same-origin", headers: {"Content-Type": "application/json", "X-WP-Nonce": ENT.nonce}, body: JSON.stringify({cfg: cfg})})
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -1399,7 +1579,7 @@
   D.addEventListener("click", function (e) {
     var ib = e.target.closest && e.target.closest("[data-ent-info]");
     if (ib) { e.preventDefault(); e.stopPropagation(); var bx = D.querySelector('[data-ent-infob="' + ib.getAttribute("data-ent-info") + '"]'); if (bx) { bx.hidden = !bx.hidden; ib.setAttribute("aria-expanded", bx.hidden ? "false" : "true"); } return; }
-    var t = e.target.closest && e.target.closest("[data-ent],[data-ent-mod],[data-ent-perfil],[data-ent-bacia],[data-ent-cat],[data-ent-cam],[data-ent-abrir],[data-ent-tab],[data-ent-org],[data-ent-orgir],[data-ent-ferr],[data-ent-carregar],[data-ent-base],[data-ent-sel],[data-ent-pficha],[data-ent-papagar],[data-ent-panular],[data-ent-caljunta],[data-ent-caltira]");
+    var t = e.target.closest && e.target.closest("[data-ent],[data-ent-mod],[data-ent-perfil],[data-ent-tipo],[data-ent-fam],[data-ent-bq],[data-ent-rq],[data-ent-bacia],[data-ent-cat],[data-ent-cam],[data-ent-abrir],[data-ent-tab],[data-ent-org],[data-ent-orgir],[data-ent-ferr],[data-ent-carregar],[data-ent-base],[data-ent-sel],[data-ent-pficha],[data-ent-papagar],[data-ent-panular],[data-ent-caljunta],[data-ent-caltira]");
     if (!t) return;
     if (t.hasAttribute("data-ent-org")) { var oc = orgCam(t.getAttribute("data-ent-org")); orgLigar(oc, t.checked); setTimeout(function () { marcarEsq(); if (TAB === "proj") painel(); }, 0); return; }
     if (t.hasAttribute("data-ent-orgir")) { e.preventDefault(); e.stopPropagation(); var oi = orgCam(t.getAttribute("data-ent-orgir")); if (oi && !ORGON[oi.id]) orgLigar(oi, true); orgIr(oi); marcarEsq(); return; }
@@ -1425,9 +1605,10 @@
     // 3/12/2026 (Bernardo, 20/11, vídeo): o «Fechar» deitava fora o que se tinha escolhido sem avisar. Com alterações,
     // passa a «Guardar e fechar» e guarda como o «Guardar e aplicar» do último passo.
     if (a === "sair") { if (S.sujo && PODE) { guardar(t); return; } wiz(false); return; }
-    if (a === "seguinte") { if (S.passo < 6) S.passo++; var wb = D.querySelector("#ipr-ent-wiz .wb"); if (wb) wb.scrollTop = 0; wiz(true); return; }
+    if (a === "seguinte") { if (S.passo < passos().length) S.passo++; var wb = D.querySelector("#ipr-ent-wiz .wb"); if (wb) wb.scrollTop = 0; wiz(true); return; }
     if (a === "voltar") { if (S.passo > 1) S.passo--; wiz(true); return; }
     if (a === "guardar") { guardar(t); return; }
+    if (a === "tmanter" || a === "trepor") { if (S.tnovo) { S.tipo = S.tnovo; if (a === "trepor") tipoPor(S.tipo); else S.perfil = torg(S.tipo).p; S.tnovo = null; S.sujo = true; } wiz(true); aplicar(false); return; }
     if (a === "so") { S.so = !S.so; try { W.localStorage.setItem("ipr_ent_so", S.so ? "1" : "0"); } catch (er) {} marcarEsq(); return; }
     if (pesAccao(a, t)) return;
     if (extrasAccao(a, t)) return;
@@ -1438,7 +1619,16 @@
     if (!PODE) return;
     // 3/12/2026 (Bernardo, 20/11): carregar outra vez no perfil já escolhido repunha os módulos de partida e perdia os
     // que se tinham ligado ou desligado à mão (31 para 30 no vídeo). Só um perfil diferente repõe os módulos.
-    if (t.hasAttribute("data-ent-perfil")) { var np = t.getAttribute("data-ent-perfil"); if (np !== S.perfil) { S.perfil = np; perfil(np); S.sujo = true; } }
+    if (t.hasAttribute("data-ent-fam")) { S.f.fam = t.getAttribute("data-ent-fam"); wiz(true); return; }
+    if (t.hasAttribute("data-ent-tipo")) {
+      // 3/12/2026: um tipo diferente repõe os módulos de partida; se já havia escolhas guardadas, pergunta antes.
+      var nt = t.getAttribute("data-ent-tipo");
+      if (nt !== S.tipo) { if (S.feito && Object.keys(S.mods).some(function (k) { return S.mods[k]; })) S.tnovo = nt; else { S.tipo = nt; tipoPor(nt); S.tnovo = null; } S.sujo = true; }
+      else S.tnovo = null;
+    }
+    else if (t.hasAttribute("data-ent-bq")) { S.bq = !S.bq; S.sujo = true; }
+    else if (t.hasAttribute("data-ent-rq")) { S.rq = !S.rq; S.sujo = true; }
+    else if (t.hasAttribute("data-ent-perfil")) { var np = t.getAttribute("data-ent-perfil"); if (np !== S.perfil) { S.perfil = np; perfil(np); S.sujo = true; } }
     else if (t.hasAttribute("data-ent-bacia")) { var b = t.getAttribute("data-ent-bacia"); S.bacias[b] = !S.bacias[b]; S.sujo = true; }
     else if (t.hasAttribute("data-ent-cat")) { var c = t.getAttribute("data-ent-cat"); S.cats[c] = !S.cats[c]; S.sujo = true; }
     else if (t.hasAttribute("data-ent-mod")) {
@@ -1449,6 +1639,17 @@
       if (mm && vv && on(mm) && !falta(mm).length) (mm.liga || []).forEach(function (i) { if (existe(i) && act().indexOf(i) < 0) try { vv.ligar(i, true); } catch (e) {} });
     }
     wiz(true); aplicar(false); // ao seleccionar, aparece já à esquerda e à direita
+  }, true);
+  // 3/12/2026: pesquisa, fonte, zona e a frase do «Outro» sem redesenhar o assistente inteiro (o cursor fica onde estava).
+  D.addEventListener("input", function (e) {
+    var el = e.target; if (!el || !el.id) return;
+    if (el.id === "ipr-ent-q") { S.f.q = el.value; var l = D.getElementById("ipr-ent-lista"); if (l) l.innerHTML = listaMods(); return; }
+    if (el.id === "ipr-ent-desc") { var antes = S.desc.trim().length >= 10; S.desc = el.value; S.sujo = true; if (antes !== (S.desc.trim().length >= 10)) { var p0 = el.selectionStart; wiz(true); var d2 = D.getElementById("ipr-ent-desc"); if (d2) { d2.focus(); try { d2.setSelectionRange(p0, p0); } catch (x) {} } } }
+  }, true);
+  D.addEventListener("change", function (e) {
+    var el = e.target; if (!el || !el.id) return;
+    if (el.id === "ipr-ent-fonte") { S.f.fonte = el.value; var l = D.getElementById("ipr-ent-lista"); if (l) l.innerHTML = listaMods(); }
+    if (el.id === "ipr-ent-zona") { S.f.zona = el.checked; var l2 = D.getElementById("ipr-ent-lista"); if (l2) l2.innerHTML = listaMods(); }
   }, true);
   D.addEventListener("keydown", function (e) { if (e.key === "Escape" && D.getElementById("ipr-ent-wiz")) { if (S.sujo && PODE) guardar(D.querySelector("#ipr-ent-wiz [data-ent='sair']")); else wiz(false); } });
 
@@ -1477,7 +1678,7 @@
         // 17/11/2026: o Atlas repõe ao arrancar as camadas da visita anterior; as de módulos que a organização desligou
         // no configurador voltam a desligar-se (só as do catálogo do configurador, como no aplicar()).
         var setE2 = {}; camadasEnt().forEach(function (i) { setE2[i] = 1; }); apoio().forEach(function (i) { setE2[i] = 1; });
-        var conh = {}; MOD.forEach(function (m) { m.ids.forEach(function (i) { conh[i] = 1; }); });
+        var conh = conhecidas();
         act().forEach(function (i) { if (conh[i] && !setE2[i]) { falta = true; try { v.ligar(i, false); } catch (e) {} } });
         if (ZONA && m0 && m0.getZoom && m0.getZoom() < 7.5) try { m0.fitBounds(ZONA, {padding: 40, duration: 0}); } catch (e) {}
         if (falta) painel();
