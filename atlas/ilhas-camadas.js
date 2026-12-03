@@ -260,10 +260,10 @@
     ],
     acores: [
       [t("Imagem", "Imagery"), [[t("Ortofotomapas", "Orthophotos"), ["orto24", "ortov"]]]],
-      [t("Relevo, geologia e solo", "Relief, geology and soil"), [[t("Relevo", "Relief"), ["relevo"]], [t("Geologia", "Geology"), ["geolneg"]], [t("Ocupação do solo", "Land cover"), ["cosa18", "cosa07"]]]],
+      [t("Relevo, geologia e solo", "Relief, geology and soil"), [[t("Geologia", "Geology"), ["geolneg"]], [t("Ocupação do solo", "Land cover"), ["cosa07"]]]],
       [t("Ordenamento", "Planning"), [[t("Planos especiais", "Special plans"), ["pooc", "pobhl", "poppvip"]], [t("Riscos", "Hazards"), ["inund"]]]],
-      [t("Água", "Water"), [[t("Protecção da água", "Water protection"), ["capt", "nitr"]]]],
-      [t("Natureza", "Nature"), [[t("Áreas classificadas", "Protected areas"), ["n2000", "ap", "sitios", "biosfera"]], [t("Habitats", "Habitats"), ["hab", "biotopos"]]]],
+      [t("Água", "Water"), [[t("Protecção da água", "Water protection"), ["nitr"]]]],
+      [t("Natureza", "Nature"), [[t("Áreas classificadas", "Protected areas"), ["n2000", "ap", "biosfera"]], [t("Habitats", "Habitats"), ["hab", "biotopos"]]]],
       [t("Mar", "Sea"), [[t("Fundo do mar", "Seabed"), ["bat", "batc", "isob", "morf", "sed", "habf", "vme", "perig"]], [t("Protecção e biodiversidade marinha", "Marine protection and biodiversity"), ["pma", "meros", "geomar", "hidrot", "aves", "cet"]], [t("Património subaquático e naufrágios", "Underwater heritage and wrecks"), ["pas", "pcs", "afund", "wrk", "merg"]], [t("Usos e navegação", "Uses and navigation"), ["cabos", "farois", "surf", "navios"]]]]
     ]
   };
@@ -271,7 +271,7 @@
   var SO_INT = { madeira: "crus uopg pocmad protram pgri curvas cotas solos geolneg geops cos23 cosram cad geod rib hidro2 bac sub msup est via transp edif eletr tel isob vme cabos fund usos pot serv dpm navios",
     acores: "pooc pobhl poppvip cosa18 cosa07 inund capt nitr hab biotopos geolneg isob morf sed habf vme perig cabos navios" };
   // Perfil do município: camadas postas à frente (não ligadas).
-  var MUNI = { madeira: "crus uopg pgri cad edif via rib dpm ap freg", acores: "pooc inund capt n2000 ap cosa18" };
+  var MUNI = { madeira: "crus uopg pgri cad edif via rib dpm ap freg", acores: "pooc pobhl inund n2000 ap" };
   var EXPL = W.IPR_NIVEL === "explorer";
   var ENTM = W.IPR_ENTIDADE && /^(Município|Municipio|Câmara Municipal)\b/i.test(W.IPR_ENTIDADE.nome || "");
   (function arrumar() {
@@ -285,6 +285,8 @@
       if (muni.length) { muni.forEach(function (id) { usados[id] = 1; porId[id].intel = !!intl[id]; }); novo.push({ reg: reg, cat: t("Para o município", "For the municipality"), sub: t("Mais usadas pela Câmara", "Most used by the council"), itens: muni.map(function (id) { return porId[id]; }) }); }
       ORDEM[reg].forEach(function (c) { c[1].forEach(function (sc) { var l = itens(sc[1]); if (l.length) novo.push({ reg: reg, cat: c[0], sub: sc[0], itens: l }); }); });
     });
+    // Repetidas no painel «Açores · dados abertos» (nt1117-acores, com cópia própria e atributos): ficam só lá.
+    ["ilh-az-relevo", "ilh-az-cosa18", "ilh-az-capt", "ilh-az-sitios"].forEach(function (id) { usados[id] = 1; });
     // O que não estiver na ORDEM não se perde: vai para «Outras» da sua região.
     CAT.forEach(function (g) { var l = g.itens.filter(function (it) { return !usados[it.id]; }); if (l.length) novo.push({ reg: g.reg, cat: t("Outras", "Other"), sub: g.sub, itens: l }); });
     CAT = novo;
