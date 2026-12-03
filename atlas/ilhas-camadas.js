@@ -191,9 +191,8 @@
   function legImg(it) { return legUrl(it) ? '<span class="lgv" data-lgv="' + it.id + '"></span>' : ""; }
   function limpa(t) { return String(t || "").replace(/_/g, " ").replace(/\s+/g, " ").trim(); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  var legFeitas = {};
   function preencher(it, alvo) {
-    var L = legUrl(it); if (!L || !alvo || legFeitas[it.id]) return; legFeitas[it.id] = 1;
+    var L = legUrl(it); if (!L || !alvo || alvo.childNodes.length || alvo.getAttribute("data-pd")) return; alvo.setAttribute("data-pd", "1");
     if (!L.qgis) { alvo.innerHTML = '<img alt="" loading="lazy" src="' + L.u + '" onerror="this.remove()">'; return; }
     fetch(L.u).then(function (r) { return r.json(); }).then(function (j) {
       var it2 = [], rampa = null, mm = null;
@@ -215,7 +214,7 @@
       it2.slice(0, 14).forEach(function (x) { h += '<span class="lgi"><img alt="" src="data:image/png;base64,' + x.i + '">' + esc(x.t) + "</span>"; });
       if (it2.length > 14) h += '<span class="lgi lgmais">' + t("e mais ", "and ") + (it2.length - 14) + t(" classes", " more classes") + "</span>";
       alvo.innerHTML = h;
-    }).catch(function () { legFeitas[it.id] = 0; });
+    }).catch(function () { alvo.removeAttribute("data-pd"); });
   }
   var CHAVE = "tcd_atlas_ilhas";
   var ligados = {};
@@ -335,6 +334,7 @@
       d.style.setProperty("display", "block", "important"); // como o #tmad (m94086): o modo «O essencial» esconde os filhos de #ipe-cam
       d.querySelectorAll("[data-reg]").forEach(function (n) { n.hidden = n.getAttribute("data-reg") !== r; });
       var tt = d.querySelector(".tilh-t"); if (tt) tt.textContent = REG[r].nome;
+      Object.keys(ligados).forEach(function (id) { var x = itemPor(id), a = d.querySelector('[data-lgv="' + id + '"]'); if (x && a) preencher(x, a); }); // legendas: se a montagem falhou ou o painel foi refeito, volta a tentar
     }
   }
   function repor() { Object.keys(ligados).forEach(function (id) { var x = itemPor(id); if (x) ligar(x); }); }
