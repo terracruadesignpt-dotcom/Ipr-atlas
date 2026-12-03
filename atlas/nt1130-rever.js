@@ -296,7 +296,9 @@
   }
 
   var t = 0;
-  function vigia() { clearTimeout(t); t = setTimeout(function () { acertar(); camadasEsquerda(); }, 150); }
+  // 3/12/2026: limite de frequência em vez de adiamento. O Atlas mexe na página sem parar (coordenadas, mapa) e o
+  // clearTimeout a cada mudança impedia isto de correr: a caixa das camadas da Base não aparecia à esquerda.
+  function vigia() { if (t) return; t = setTimeout(function () { t = 0; try { acertar(); } catch (e) {} try { camadasEsquerda(); } catch (e) {} }, 250); }
   function arrancar() {
     try { new MutationObserver(function (ms) {
       for (var i = 0; i < ms.length; i++) { var x = ms[i].target; if (x && x.closest && x.closest("#ipr-basecam1130")) continue; vigia(); return; }
