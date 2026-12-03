@@ -136,7 +136,7 @@
     var e = D.getElementById("ipr-bal"), y = 0;
     if (e) { var bd0 = e.querySelector(".bd"); y = bd0 ? bd0.scrollTop : 0; } else { e = D.createElement("div"); e.id = "ipr-bal"; e.setAttribute("role", "dialog"); e.setAttribute("aria-label", "Balcão"); D.body.appendChild(e); }
     var nova = S.aba === "nova", podeCriar = nova && !S.r && S.preco && totalSemIva() > 0 && S.cli.nome.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.cli.email.trim()) && S.cli.consentimento && !S.ocupado;
-    e.innerHTML = "<div class='cx'><div class='hd'><h2>Balcão</h2><p>Vender no local, em nome de " + esc(B.a_favor) + ": a encomenda fica em nome do cliente e o pagamento segue para ele.</p>" +
+    e.innerHTML = "<div class='cx'><div class='hd'><h2>Balcão</h2><p>Vender no local. A encomenda fica em nome do cliente e o pagamento segue para ele; a comissão é da " + esc(B.a_favor) + ".</p>" +
       "<div class='tb'><button type='button' data-bal-aba='nova' aria-pressed='" + nova + "'>Nova venda</button><button type='button' data-bal-aba='lista' aria-pressed='" + !nova + "'>As minhas vendas</button></div></div>" +
       "<div class='bd'>" + (nova ? corpoNova() : corpoLista()) + "</div>" +
       "<div class='ft'>" + (nova && !S.r && S.preco ? "<span class='tot'>Total: <b>" + euros(totalSemIva() * (1 + IVA)) + "</b> com IVA</span>" : "") +
