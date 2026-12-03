@@ -249,8 +249,9 @@
   S.desc = XT.desc || ""; S.bq = XT.bq === undefined ? !!(C.bacias && C.bacias.length) : !!XT.bq; S.rq = !!XT.rq;
   S.f = {fam: "", q: "", fonte: "", zona: true};
   if (C.modulos && C.modulos.length) C.modulos.forEach(function (m) { S.mods[m] = true; }); else tipoPor(S.tipo);
-  function tipoPor(t) { var o = torg(t); S.mods = {}; o.on.forEach(function (m) { S.mods[m] = true; }); S.perfil = o.p; }
-  function ajustado() { var o = torg(S.tipo), a = {}; o.on.forEach(function (m) { a[m] = 1; }); return MOD.some(function (m) { return !m.lock && !!S.mods[m.id] !== !!a[m.id]; }); }
+  // Os módulos feitos para esta organização (IPR_ENT_XS) entram sempre ligados, qualquer que seja o tipo.
+  function tipoPor(t) { var o = torg(t); S.mods = {}; o.on.forEach(function (m) { S.mods[m] = true; }); (X.mods || []).forEach(function (m) { S.mods[m.id] = true; }); S.perfil = o.p; }
+  function ajustado() { var o = torg(S.tipo), a = {}; o.on.forEach(function (m) { a[m] = 1; }); (X.mods || []).forEach(function (m) { a[m.id] = 1; }); return MOD.some(function (m) { return !m.lock && !!S.mods[m.id] !== !!a[m.id]; }); }
   function verBacias() { var o = torg(S.tipo); return !!(o.bac || (S.tipo === "outro" && S.bq) || (C.bacias && C.bacias.length) || X.bacias || AGRO || ENT.id === "adxtur"); }
   function verRepo() { var o = torg(S.tipo); return !!(o.repo || (S.tipo === "outro" && S.rq) || X.passo4 || X.fases || S.mods.capac || S.mods.acolh); }
   function passos() { var p = [["tipo", "Tipo de organização"]]; if (verBacias()) p.push(["bacias", "Bacias"]); p.push(["mods", "Módulos e camadas"]); if (verRepo()) p.push(["repo", "Repovoamento"]); p.push(["acessos", "Acessos e mapa público"], ["rever", "Rever e guardar"]); return p; }
