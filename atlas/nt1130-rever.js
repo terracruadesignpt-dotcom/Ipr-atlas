@@ -279,8 +279,11 @@
     if (!caixa) { caixa = D.createElement("section"); caixa.id = "ipr-basecam1130"; caixa.addEventListener("click", clicar, true); }
     // só se mexe na caixa quando não está num sítio bom (mexer a cada volta fazia-a piscar)
     var noAlt = caixa.parentNode === cam.parentNode && caixa.nextSibling === cam;
-    var noEsq = caixa.parentNode === esq && esq.firstChild === caixa;
-    if (!noAlt && !noEsq) { esq.insertBefore(caixa, esq.firstChild); noEsq = true; }
+    // 3/12/2026: o nt1126-terrenos.js também põe o #ipr-terrenos no topo do #ipe-cam; os dois trocavam de lugar de 4 em 4 s
+    // e a caixa saltava. Logo a seguir ao #ipr-terrenos também é um bom lugar.
+    var antes = caixa.previousElementSibling;
+    var noEsq = caixa.parentNode === esq && (esq.firstChild === caixa || (antes && antes.id === "ipr-terrenos" && !antes.previousElementSibling));
+    if (!noAlt && !noEsq) { var tr = D.getElementById("ipr-terrenos"); esq.insertBefore(caixa, tr && tr.parentNode === esq && !tr.previousElementSibling ? tr.nextSibling : esq.firstChild); noEsq = true; }
     if (noEsq && getComputedStyle(caixa).display === "none" && esq !== cam.parentNode) cam.parentNode.insertBefore(caixa, cam);
     var E = W.__ipe && W.__ipe.estado, act = E && E.actual;
     var card = ORIG.closest(".ipe-card"), nome = card && card.querySelector(".ipe-ct strong");
