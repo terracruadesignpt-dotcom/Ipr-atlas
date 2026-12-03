@@ -117,7 +117,7 @@
       "<a class='b' href='mailto:" + esc(r.email) + "?subject=" + encodeURIComponent("Pagamento da encomenda n.º " + r.encomenda + " · IPR Atlas") + "&body=" + encodeURIComponent(m) + "'>E-mail</a>" +
       "<button type='button' class='b' data-bal='copiar'>Copiar a mensagem</button></div>" +
       (!r.pago ? "<h3>Mudar a forma de pagamento</h3><div class='env'><button type='button' class='b' data-bal-repag='multibanco'>Nova referência Multibanco</button><button type='button' class='b' data-bal-repag='mbway'>Novo pedido MB WAY</button></div>" : "") +
-      "<p style='color:#A9AC9F;font-size:12.5px;margin-top:12px'>Comissão de " + B.pct + " % para a " + esc(B.a_favor) + ": " + euros(r.comissao) + " sem IVA, quando a encomenda for paga.</p>";
+      ""
     return h;
   }
   function corpoLista() {
@@ -136,7 +136,7 @@
     var e = D.getElementById("ipr-bal"), y = 0;
     if (e) { var bd0 = e.querySelector(".bd"); y = bd0 ? bd0.scrollTop : 0; } else { e = D.createElement("div"); e.id = "ipr-bal"; e.setAttribute("role", "dialog"); e.setAttribute("aria-label", "Balcão"); D.body.appendChild(e); }
     var nova = S.aba === "nova", podeCriar = nova && !S.r && S.preco && totalSemIva() > 0 && S.cli.nome.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.cli.email.trim()) && S.cli.consentimento && !S.ocupado;
-    e.innerHTML = "<div class='cx'><div class='hd'><h2>Balcão</h2><p>Vender no local. A encomenda fica em nome do cliente e o pagamento segue para ele; a comissão é da " + esc(B.a_favor) + ".</p>" +
+    e.innerHTML = "<div class='cx'><div class='hd'><h2>Balcão</h2><p>Vender no local.</p>" +
       "<div class='tb'><button type='button' data-bal-aba='nova' aria-pressed='" + nova + "'>Nova venda</button><button type='button' data-bal-aba='lista' aria-pressed='" + !nova + "'>As minhas vendas</button></div></div>" +
       "<div class='bd'>" + (nova ? corpoNova() : corpoLista()) + "</div>" +
       "<div class='ft'>" + (nova && !S.r && S.preco ? "<span class='tot'>Total: <b>" + euros(totalSemIva() * (1 + IVA)) + "</b> com IVA</span>" : "") +
