@@ -48,6 +48,30 @@
   // (testado a partir de terracruadesign.pt): mean_multicolour (só o mar, sem terra) e contours. Dados EMODnet, CC BY 4.0.
   var EMOD = "https://ows.emodnet-bathymetry.eu/wms";
   var A_EMOD = "EMODnet Bathymetry Consortium · EMODnet Digital Bathymetry (DTM) · " + CCBY;
+  // 3/12/2026, 16h (Nuno: «a batimetria e tudo o que seja camadas de informação subaquática é interessante. Sejam zonas
+  // protegidas ou navios piratas naufragados»; «testa todas as possibilidades»). Todos testados a partir de
+  // terracruadesign.pt a 3/12 (CORS e imagem em EPSG:3857):
+  // · PSOEM da Madeira (DGRM, ArcGIS webgis.dgrm.mm.gov.pt, pasta PSOEM_RAM): áreas marinhas protegidas, património cultural
+  //   subaquático (naufrágios Ruelle e Margaret L. Roberts de 1917, Achadas da Cruz 1909, Baía do Guilherme…), recifes
+  //   artificiais (corveta General Pereira d'Eça, Madeirense), cabos, fundeadouros, usos e servidões no mar, isobatimétricas;
+  // · PSOEM-Açores (DRPM, GeoServer do SIGMAR, geoportal.mar.azores.gov.pt, 137 camadas): parques arqueológicos
+  //   subaquáticos, salvaguarda do património subaquático, navios afundados para mergulho, locais de mergulho, Parque
+  //   Marinho, geossítios marinhos, fontes hidrotermais, maërl, morfologia dos fundos, IH (isobatimétricas, baixios, perigos);
+  //   licença DRPM: CC BY 4.0 só para uso não comercial;
+  // · EMODnet: naufrágios do UK Hydrographic Office (Open Government Licence; 13 na Madeira, 35 nos Açores), corais e
+  //   esponjas de profundidade (VME), habitats do fundo (EUSeaMap, só cobre os Açores), densidade de navios.
+  var DGRM = "https://webgis.dgrm.mm.gov.pt/arcgis/rest/services/";
+  var A_PSOEM = "DGRM e DROTA · Plano de Situação do Ordenamento do Espaço Marítimo (PSOEM), subdivisão da Madeira · só para visualização";
+  var SIGMAR = "https://geoportal.mar.azores.gov.pt/geoserver/wms";
+  var A_DRPM = "© DRPM/GRA (Direção Regional de Políticas Marítimas, Governo dos Açores) · PSOEM-Açores, geoportal SIGMAR · CC BY 4.0, uso não comercial; uso comercial só com autorização escrita";
+  var EMHA = "https://ows.emodnet-humanactivities.eu/wms";
+  var A_UKHO = "UK Hydrographic Office, via EMODnet Human Activities · Open Government Licence";
+  var A_EMHA = "EMODnet Human Activities · " + CCBY;
+  var EMSBH = "https://ows.emodnet-seabedhabitats.eu/geoserver/emodnet_view/wms";
+  var A_SBH = "EMODnet Seabed Habitats · " + CCBY;
+  function agd(svc, ids) { return DGRM + svc.split("/").map(encodeURIComponent).join("/") + "/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&dpi=96&format=png32&transparent=true&f=image" + (ids ? "&layers=show:" + ids : ""); }
+  function sg(nomes) { return wms(SIGMAR, nomes.join(",")); }
+  var PRAM = "PSOEM_RAM/PSOEM_RAM";
   var HIPSO = "Ilha da Madeira - MDT,Ilha do Porto Santo - MDT,Ilhas Desertas - MDT,Ilhas Selvagens - MDT";
   var SOMB = "Ilha da Madeira - Sombreamento,Ilha do Porto Santo - Sombreamento,Ilhas Desertas - Sombreamento,Ilhas Selvagens - Sombreamento";
   function irig(tema, camadas) { return wms(IRIG + tema, camadas); }
@@ -150,6 +174,7 @@
       // (TEM_Hipsometria_RAM), com cores e relevo sombreado próprios da DROTe.
       // o MDT hipsométrico em si fica no painel «Madeira · relevo e ordenamento» (nt1202), para não aparecer duas vezes.
       { id: "ilh-md-somb", nome: t("Relevo sombreado (DROTe)", "Hillshade (DROTe)"), url: irig("TEM_Hipsometria_RAM", SOMB), op: 0.45, min: 8, at: A_IRIG, semLeg: 1 },
+      { id: "ilh-md-curvas", nome: t("Curvas de nível (cartografia 1:5000, a partir do zoom 16)", "Contour lines (1:5,000 mapping, from zoom 16)"), url: irig("DIR_cartografia_topografica_Nd2", "curva_de_nivel"), op: 1, min: 16, at: A_IRIG, semLeg: 1 },
       { id: "ilh-md-cotas", nome: t("Pontos cotados", "Spot heights"), url: irig("DIR_cartografia_topografica_Nd2", "ponto_cotado"), op: 1, min: 14, at: A_IRIG },
       { id: "ilh-md-solos", nome: t("Carta de solos (Madeira 1:50 000, Porto Santo 1:25 000)", "Soil map (Madeira 1:50,000, Porto Santo 1:25,000)"), url: irig("TEM_CartaSolos_Ram", "Carta_dos_Solos"), op: 0.65, min: 9, at: A_IRIG },
       { id: "ilh-md-geolneg", nome: t("Carta geológica do arquipélago (LNEG)", "Geological map of the archipelago (LNEG)"), url: ags("CGMadeira"), op: 0.65, min: 8, at: A_LNEG },
@@ -162,16 +187,57 @@
       { id: "ilh-md-monum", nome: t("Monumentos naturais", "Natural monuments"), url: irig("TEM_Areas_Classificadas", "Rede de Monumentos Naturais"), op: 0.8, min: 9, at: A_IRIG },
       { id: "ilh-md-edif", nome: t("Edifícios (2024)", "Buildings (2024)"), url: irig("TEM_EdificiosNd1_ValorUtilizacao_2024", "EdifíciosNd1_ValorUtilização"), op: 0.8, min: 14, at: A_IRIG },
       { id: "ilh-md-eletr", nome: t("Rede eléctrica (linhas de tensão)", "Power lines"), url: irig("TEM_Eletricidade", "Linhas de Tensão (Nd1)"), op: 0.9, min: 11, at: A_IRIG },
+      { id: "ilh-md-transp", nome: t("Portos, cais e teleféricos (cartografia de pormenor)", "Ports, piers and cable cars (detailed mapping)"), url: irig("DIR_cartografia_topografica_Nd2", "area_infra_trans_via_navegavel,infra_trans_via_navegavel,area_infra_trans_cabo,seg_via_cabo"), op: 0.9, min: 12, at: A_IRIG },
+      { id: "ilh-md-tel", nome: t("Telecomunicações (antenas e elementos associados)", "Telecommunications"), url: irig("TEM_Telecomunicacoes", "Elementos Associados às Telecomunicações (Nd1)"), op: 0.9, min: 12, at: A_IRIG },
+      { id: "ilh-md-geod", nome: t("Rede geodésica (vértices)", "Geodetic network (survey points)"), url: irig("DIR_redegeodesica", "Rede Geodésica"), op: 1, min: 11, at: A_IRIG },
+      { id: "ilh-md-cad", nome: t("Cadastro predial (a partir do zoom 17)", "Land registry parcels (from zoom 17)"), url: irig("DIR_cadastro", "CP.Prédios"), op: 0.9, min: 17, at: A_IRIG + " · indicativo, não substitui a certidão" },
       { id: "ilh-md-freg", nome: t("Concelhos e freguesias", "Municipalities and parishes"), url: irig("DIR_baram", "Concelhos,Freguesias"), op: 0.9, min: 8, at: A_IRIG }
     ] },
     { reg: "madeira", sub: t("Madeira · mar", "Madeira · sea"), itens: [
       { id: "ilh-md-bat", nome: t("Batimetria · profundidade do mar (EMODnet)", "Bathymetry · sea depth (EMODnet)"), url: wms(EMOD, "emodnet:mean_multicolour"), op: 0.85, min: 6, at: A_EMOD },
-      { id: "ilh-md-batc", nome: t("Curvas batimétricas (EMODnet)", "Depth contours (EMODnet)"), url: wms(EMOD, "emodnet:contours"), op: 0.9, min: 7, at: A_EMOD, semLeg: 1 }
+      { id: "ilh-md-batc", nome: t("Curvas batimétricas (EMODnet)", "Depth contours (EMODnet)"), url: wms(EMOD, "emodnet:contours"), op: 0.9, min: 7, at: A_EMOD, semLeg: 1 },
+      { id: "ilh-md-isob", nome: t("Curvas isobatimétricas (PSOEM)", "Isobaths (PSOEM)"), url: agd(PRAM, "28"), op: 0.9, min: 8, at: A_PSOEM, semLeg: 1 },
+      { id: "ilh-md-amp", nome: t("Áreas marinhas protegidas (existentes e propostas)", "Marine protected areas (existing and proposed)"), url: agd(PRAM, "23,24"), op: 0.55, min: 7, at: A_PSOEM },
+      { id: "ilh-md-cet", nome: t("Sítio de cetáceos da Madeira (Rede Natura, mar)", "Madeira cetacean site (Natura 2000, sea)"), url: agd("PSOEM_RAM/Geoportal_RAM_atualização", "11,12"), op: 0.35, min: 6, at: A_PSOEM },
+      { id: "ilh-md-pcs", nome: t("Património cultural subaquático e naufrágios", "Underwater cultural heritage and shipwrecks"), url: agd(PRAM, "19"), op: 0.9, min: 9, at: A_PSOEM + " · DGPC" },
+      { id: "ilh-md-recif", nome: t("Recifes artificiais e navios afundados", "Artificial reefs and scuttled ships"), url: agd(PRAM, "8"), op: 0.9, min: 9, at: A_PSOEM + " · Direção Regional de Pescas" },
+      { id: "ilh-md-wrk", nome: t("Naufrágios registados (UK Hydrographic Office)", "Charted wrecks (UK Hydrographic Office)"), url: wms(EMHA, "wwshipwrecks"), op: 1, min: 7, at: A_UKHO },
+      { id: "ilh-md-vme", nome: t("Corais e esponjas de profundidade (ecossistemas marinhos vulneráveis)", "Deep-sea corals and sponges (vulnerable marine ecosystems)"), url: wms(EMSBH, "potential_vmes_poly_2025,potential_vmes_points_2025"), op: 0.7, min: 6, at: A_SBH },
+      { id: "ilh-md-cabos", nome: t("Cabos e ductos submarinos, com área de protecção", "Submarine cables and pipelines, with protection zone"), url: agd(PRAM, "4,5,22"), op: 0.9, min: 7, at: A_PSOEM },
+      { id: "ilh-md-fund", nome: t("Fundeadouros e áreas de pilotagem", "Anchorages and pilotage areas"), url: agd(PRAM, "20,21,26"), op: 0.7, min: 9, at: A_PSOEM },
+      { id: "ilh-md-usos", nome: t("Usos do mar: emissários, dragados, inertes e aquicultura", "Sea uses: outfalls, dredging, aggregates and aquaculture"), url: agd(PRAM, "1,2,3,6,7"), op: 0.8, min: 9, at: A_PSOEM },
+      { id: "ilh-md-pot", nome: t("Usos potenciais: energia renovável e aquicultura", "Potential uses: offshore renewables and aquaculture"), url: agd(PRAM, "10,11"), op: 0.6, min: 8, at: A_PSOEM },
+      { id: "ilh-md-serv", nome: t("Servidões no mar: exercícios militares, aeronáutica e aproximação portuária", "Sea easements: military exercises, aviation and port approaches"), url: agd(PRAM, "14,16,17,18"), op: 0.5, min: 8, at: A_PSOEM },
+      { id: "ilh-md-dpm", nome: t("Domínio público marítimo: preia-mar, arribas e núcleos tradicionais", "Maritime public domain: high-water line, cliffs, traditional settlements"), url: irig("TEM_DPM_DRAM", "Linha máxima de preia-mar de águas vivas equinociais (lmpmave),Arribas Alcantiladas,Núcleos Urbanos Consolidados Tradicionalmente Existentes  (NUCTE)"), op: 0.85, min: 12, at: A_DRAM },
+      { id: "ilh-md-navios", nome: t("Densidade de navios (média anual)", "Vessel density (annual average)"), url: wms(EMHA, "vesseldensity_allavg"), op: 0.6, min: 5, at: A_EMHA }
     ] },
     { reg: "acores", sub: t("Açores · geologia e mar", "Azores · geology and sea"), itens: [
       { id: "ilh-az-bat", nome: t("Batimetria · profundidade do mar (EMODnet)", "Bathymetry · sea depth (EMODnet)"), url: wms(EMOD, "emodnet:mean_multicolour"), op: 0.85, min: 6, at: A_EMOD },
       { id: "ilh-az-batc", nome: t("Curvas batimétricas (EMODnet)", "Depth contours (EMODnet)"), url: wms(EMOD, "emodnet:contours"), op: 0.9, min: 7, at: A_EMOD, semLeg: 1 },
       { id: "ilh-az-geolneg", nome: t("Carta geológica do arquipélago (LNEG)", "Geological map of the archipelago (LNEG)"), url: ags("CGAcores"), op: 0.65, min: 8, at: A_LNEG }
+    ] },
+    { reg: "acores", sub: t("Açores · mar e património subaquático", "Azores · sea and underwater heritage"), itens: [
+      { id: "ilh-az-pas", nome: t("Parques arqueológicos subaquáticos", "Underwater archaeological parks"), url: sg(["PSOEM_A_V1_Condicionantes:psoem_a_v1_0_parques_arqueologicos_subaquaticos_dram_drc"]), op: 0.8, min: 8, at: A_DRPM + " · Direção Regional da Cultura" },
+      { id: "ilh-az-pcs", nome: t("Salvaguarda do património cultural subaquático (naufrágios)", "Underwater cultural heritage safeguard areas (shipwrecks)"), url: sg(["PSOEM_A_V1_Condicionantes:psoem_a_v1_0_areas_salvaguarda_patrimonio_cultural_subaquatico_"]), op: 0.8, min: 9, at: A_DRPM },
+      { id: "ilh-az-afund", nome: t("Navios afundados para mergulho e locais propostos", "Ships scuttled for diving and proposed sites"), url: sg(["PSOEM_A_V1_Uso_Privativo:psoem_a_v1_0_localizacao_afundamentos_controlados_navios_faial_", "PSOEM_A_V1_Uso_Privativo:psoem_a_v1_0_situacao_potencial_afundamentos_navios_dram"]), op: 1, min: 8, at: A_DRPM },
+      { id: "ilh-az-wrk", nome: t("Naufrágios registados (UK Hydrographic Office)", "Charted wrecks (UK Hydrographic Office)"), url: wms(EMHA, "wwshipwrecks"), op: 1, min: 7, at: A_UKHO },
+      { id: "ilh-az-merg", nome: t("Locais de mergulho", "Dive sites"), url: sg(["PSOEM_A_V1_Uso_Comum:psoem_a_v1_0_locais_indicativos_mergulho_locaqua_art_ata_betten"]), op: 1, min: 8, at: A_DRPM },
+      { id: "ilh-az-pma", nome: t("Parque Marinho dos Açores", "Azores Marine Park"), url: sg(["PSOEM_A_V1_Condicionantes:psoem_a_v1_0_parque_marinho_acores_dram"]), op: 0.5, min: 5, at: A_DRPM },
+      { id: "ilh-az-meros", nome: t("Reserva voluntária do Caneiro dos Meros", "Caneiro dos Meros voluntary reserve"), url: sg(["PSOEM_A_V1_Condicionantes:psoem_a_v1_0_reserva_voluntaria_caneiro_meros_dram"]), op: 0.7, min: 9, at: A_DRPM },
+      { id: "ilh-az-geomar", nome: t("Geossítios marinhos (Geoparque Açores)", "Marine geosites (Azores Geopark)"), url: sg(["PSOEM_A_V1_Condicionantes:psoem_a_v1_0_geossitios_marinhos_acores_geoparqueacores"]), op: 0.8, min: 7, at: A_DRPM },
+      { id: "ilh-az-hidrot", nome: t("Fontes hidrotermais, maërl e paleoparque de Santa Maria", "Hydrothermal vents, maërl and Santa Maria palaeopark"), url: sg(["PSOEM_A_V1_Condicionantes:psoem_a_v1_0_areas_salvaguarda_fontes_hidrotermais_baixa_profun", "PSOEM_A_V1_Condicionantes:psoem_a_v1_0_areas_salvaguarda_ocorrencias_maerl_200m_dram", "PSOEM_A_V1_Condicionantes:psoem_a_v1_0_areas_salvaguarda_paleoparque_sma_dram"]), op: 0.8, min: 8, at: A_DRPM },
+      { id: "ilh-az-morf", nome: t("Morfologia dos fundos (9 ilhas)", "Seabed morphology (9 islands)"), url: sg(["PSOEM_A_raster:PSOEM_A_v1_0_Morfologia_Fundos_Corvo","PSOEM_A_raster:PSOEM_A_v1_0_Morfologia_Fundos_Faial","PSOEM_A_raster:PSOEM_A_v1_0_Morfologia_Fundos_Flores","PSOEM_A_raster:PSOEM_A_v1_0_Morfologia_Fundos_Graciosa","PSOEM_A_raster:PSOEM_A_v1_0_Morfologia_Fundos_Pico","PSOEM_A_raster:PSOEM_A_v1_0_Morfologia_Fundos_SantaMaria","PSOEM_A_raster:PSOEM_A_v1_0_Morfologia_Fundos_SaoJorge","PSOEM_A_raster:PSOEM_A_v1_0_Morfologia_Fundos_SaoMiguel","PSOEM_A_raster:PSOEM_A_v1_0_Morfologia_Fundos_Terceira"]), op: 0.85, min: 8, at: A_DRPM },
+      { id: "ilh-az-sed", nome: t("Espessura de sedimentos (Faial, Pico, São Miguel)", "Sediment thickness (Faial, Pico, São Miguel)"), url: sg(["PSOEM_A_V1_Caracterizacao:psoem_a_v1_0_espessura_sedimentos_faial_gemas2006_ptra08", "PSOEM_A_V1_Caracterizacao:psoem_a_v1_0_espessura_sedimentos_pico_gemas2003_ptra08", "PSOEM_A_V1_Caracterizacao:psoem_a_v1_0_espessura_sedimentos_saomiguel_gemas2006"]), op: 0.75, min: 9, at: A_DRPM },
+      { id: "ilh-az-habf", nome: t("Habitats do fundo do mar (EUSeaMap)", "Seabed habitats (EUSeaMap)"), url: wms(EMSBH, "eusm2025_msfd_full"), op: 0.6, min: 6, at: A_SBH },
+      { id: "ilh-az-vme", nome: t("Corais e esponjas de profundidade (ecossistemas marinhos vulneráveis)", "Deep-sea corals and sponges (vulnerable marine ecosystems)"), url: wms(EMSBH, "potential_vmes_poly_2025,potential_vmes_points_2025"), op: 0.7, min: 5, at: A_SBH },
+      { id: "ilh-az-isob", nome: t("Isobatimétricas (Instituto Hidrográfico)", "Isobaths (Hydrographic Institute)"), url: sg(["PSOEM_A_V1_Caracterizacao:psoem_a_v1_0_isobatimetria_cn_pt4_depcnt_ih"]), op: 0.9, min: 8, at: A_DRPM + " · Instituto Hidrográfico", semLeg: 1 },
+      { id: "ilh-az-perig", nome: t("Baixios e perigos à navegação", "Shoals and navigation hazards"), url: sg(["PSOEM_A_V1_Condicionantes:psoem_a_v1_0_baixios_dram_ih", "PSOEM_A_V1_Condicionantes:psoem_a_v1_0_perigos_navegacao_ih"]), op: 1, min: 8, at: A_DRPM + " · Instituto Hidrográfico" },
+      { id: "ilh-az-cabos", nome: t("Protecção de cabos submarinos", "Submarine cable protection"), url: sg(["PSOEM_A_V1_Condicionantes:psoem_a_v1_0_areas_protecao_cabos_submarinos_cartas_nauticas_ed"]), op: 0.7, min: 8, at: A_DRPM },
+      { id: "ilh-az-cet", nome: t("Cetáceos: zonas de observação e vigias da baleia", "Cetaceans: whale-watching zones and lookouts"), url: sg(["PSOEM_A_V1_Uso_Comum:PSOEM_A_v1_1_Zonas_Observacao_Cetaceos_adpPortaria5_2004", "PSOEM_A_V1_Caracterizacao:psoem_a_v1_0_localizacao_vigias_baleias_potraa"]), op: 0.45, min: 7, at: A_DRPM },
+      { id: "ilh-az-aves", nome: t("Aves marinhas (IBA) e áreas marinhas ecológica ou biologicamente significativas (EBSA)", "Marine IBAs and EBSAs"), url: sg(["PSOEM_A_V1_Caracterizacao:psoem_a_v1_0_ibas_marinhas_azores_ramirez", "PSOEM_A_V1_Caracterizacao:psoem_a_v1_0_ne_ebsa_pt_cbd"]), op: 0.4, min: 5, at: A_DRPM },
+      { id: "ilh-az-farois", nome: t("Faróis e farolins", "Lighthouses and beacons"), url: sg(["PSOEM_A_V1_Condicionantes:psoem_a_v1_0_localizacao_farois_farolins_adpih_dram"]), op: 1, min: 8, at: A_DRPM },
+      { id: "ilh-az-surf", nome: t("Surf, SUP e windsurf", "Surf, SUP and windsurf"), url: sg(["PSOEM_A_V1_Uso_Comum:psoem_a_v1_0_locais_pratica_surf_sup_windsurf_ata"]), op: 1, min: 9, at: A_DRPM },
+      { id: "ilh-az-navios", nome: t("Densidade de navios (média anual)", "Vessel density (annual average)"), url: wms(EMHA, "vesseldensity_allavg"), op: 0.6, min: 5, at: A_EMHA }
     ] }
   ];
   // Legenda do próprio serviço (WMS GetLegendGraphic) para as camadas WMS; a Natura 2000 da AEA é ArcGIS (legenda simples).
@@ -181,7 +247,10 @@
   // Ortoimagens, satélite, sombreados e curvas não levam legenda.
   function legUrl(it) {
     var u = it.partes ? it.partes[0].url : it.url;
-    if (!u || it.semLeg || it.fundo || !/request=GetMap/.test(u) || /ilh-az-relevo/.test(it.id)) return null;
+    if (!u || it.semLeg || it.fundo || /ilh-az-relevo/.test(it.id)) return null;
+    // 3/12/2026, 16h: ArcGIS (LNEG, PSOEM da DGRM): legenda em JSON (/MapServer/legend), desenhada como a dos QGIS Server.
+    if (/\/MapServer\/export/.test(u)) { var sh = /layers=show:([\d,]+)/.exec(u); return { ags: 1, u: u.split("/export")[0] + "/legend?f=json", ids: sh ? sh[1].split(",") : null }; }
+    if (!/request=GetMap/.test(u)) return null;
     var m = /layers=([^&]+)/.exec(u), lay = m ? decodeURIComponent(m[1]) : "", base = u.split("?")[0];
     var qgis = /irig-sig\.madeira|qgis_mapserv|qgisserver/.test(base);
     if (qgis && /Hipsometria|_mosaico|Imagem_Satelite/.test(base)) lay = lay.split(",")[0]; // legenda de uma só camada
@@ -193,6 +262,20 @@
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function preencher(it, alvo) {
     var L = legUrl(it); if (!L || !alvo || alvo.childNodes.length || alvo.getAttribute("data-pd")) return; alvo.setAttribute("data-pd", "1");
+    if (L.ags) {
+      fetch(L.u).then(function (r) { return r.json(); }).then(function (j) {
+        var vistos = {}, it3 = [];
+        (j.layers || []).forEach(function (c) {
+          if (L.ids && L.ids.indexOf(String(c.layerId)) < 0) return;
+          (c.legend || []).forEach(function (e) { var tt = limpa(e.label || c.layerName); if (!e.imageData || vistos[tt]) return; vistos[tt] = 1; it3.push({ i: e.imageData, t: tt }); });
+        });
+        var h = "";
+        it3.slice(0, 14).forEach(function (x) { h += '<span class="lgi"><img alt="" src="data:image/png;base64,' + x.i + '">' + esc(x.t) + "</span>"; });
+        if (it3.length > 14) h += '<span class="lgi lgmais">' + t("e mais ", "and ") + (it3.length - 14) + t(" classes", " more classes") + "</span>";
+        alvo.innerHTML = h;
+      }).catch(function () { alvo.removeAttribute("data-pd"); });
+      return;
+    }
     if (!L.qgis) { alvo.innerHTML = '<img alt="" loading="lazy" src="' + L.u + '" onerror="this.remove()">'; return; }
     fetch(L.u).then(function (r) { return r.json(); }).then(function (j) {
       var it2 = [], rampa = null, mm = null;
