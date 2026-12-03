@@ -201,7 +201,7 @@
     if (b && b.getAttribute("aria-pressed") !== "true") try { b.click(); } catch (e) {}
   }
   function clicarEm(lon, lat) {
-    var m = mapa(); if (!m) return; ferramentaParcelas();
+    var m = mapa(); if (!m) return; ferramentaParcelas(); K.espera = Date.now(); K.antes = K.ultimo;
     try { m.jumpTo({center: [lon, lat], zoom: Math.max(16.5, m.getZoom())}); } catch (e) {}
     var feito = false;
     function vai() { if (feito) return; feito = true; try { var pt = m.project([lon, lat]); m.fire("click", {lngLat: W.maplibregl ? new W.maplibregl.LngLat(lon, lat) : {lng: lon, lat: lat}, point: pt, originalEvent: {}}); } catch (e) {} }
@@ -322,6 +322,12 @@
   function verTerreno() {
     var F = terreno(), k = chaveFc(F);
     if (k !== K.ultimo) { K.ultimo = k; K.nic = F ? nicDe() : []; K.ha = F ? areaHa(F) : 0; if (F) { K.msg = ""; K.res = []; } S.fc = F; S.preco = null; pintar(); }
+    if (K.espera) {
+      var d = mapa() && mapa()._controls ? mapa()._controls.filter(function (c) { return c && typeof c.getAll === "function" && typeof c.add === "function"; })[0] : null, n = 0;
+      try { n = d ? d.getAll().features.length : 0; } catch (e) {}
+      if (n && (Date.now() - K.espera > 1500 || k !== K.antes)) { K.espera = 0; K.msg = ""; K.res = []; K.nic = nicDe(); pintar(); }
+      else if (Date.now() - K.espera > 9000) { K.espera = 0; K.msg = "Não apareceu nenhuma parcela do cadastro nesse ponto (pode não haver cadastro geométrico ali). Toque no mapa noutro sítio ou desenhe o limite."; pintar(); }
+    }
   }
   function lugar() {
     var box = D.getElementById("ipr-balc");
