@@ -220,6 +220,8 @@
       .then(function (j) { fechar(); partilharUrl(j.titulo, j.url, j.expira); if (tipo === "mapa") carregar(); })
       .catch(function (e) { msg(j0, e.message); });
   }
+  /* Balcão do cadastro (balcao.js): pôr esta propriedade como terreno do mapa para vender a um cliente */
+  W.iprImobEscolher = function (k) { var p = prop(k); if (!p || !escolher(p)) return false; voar(caixa(p)); return true; };
   function fazer(t, k) {
     var p = prop(k); if (!p) return;
     if (!escolher(p)) { janela("<h5>Ainda não dá</h5><p>Este terreno ainda não tem limite no mapa. Localize-o primeiro.</p>"); return; }

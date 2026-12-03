@@ -187,4 +187,195 @@
     api("POST", "encomenda", corpo).then(function (j) { S.ocupado = false; S.r = j; desenhar(); })
       .catch(function (er) { S.ocupado = false; S.erro = er.message; desenhar(); });
   }
+
+  // ======================================================================================================================
+  // Balcão do cadastro (Nuno, 3/12/2026, 20h58 e 21h06: «transformar o Atlas da Lotte [...] num balcão de venda de encontrar
+  // cadastro e extrair fichas grátis, encomendar plantas e bases e leituras [...] Todos os projetos dela começam assim»).
+  // Procurar o prédio (NIC, morada, coordenadas, «Estou aqui» ou tocar no mapa) → ficha grátis → enviar ficha, vender ou guardar
+  // como propriedade. Na Lotte (perfil imobiliário, window.TCD_IMOB) fica no topo do painel «O meu Atlas»; nas outras contas do
+  // balcão é o separador «Prédio» do Balcão. Histórico no servidor (m120145: tcd/v1/balcao/historico).
+  // ======================================================================================================================
+  var K = {q: "", res: [], msg: "", ultimo: "", nic: "", ha: 0, nome: "", guardado: "", hist: null, ocupado: false};
+  function ferramentaParcelas() {
+    var b = D.querySelector('#ipe .ipe-t[data-tool="parcelas"]');
+    if (b && b.getAttribute("aria-pressed") !== "true") try { b.click(); } catch (e) {}
+  }
+  function clicarEm(lon, lat) {
+    var m = mapa(); if (!m) return; ferramentaParcelas();
+    try { m.jumpTo({center: [lon, lat], zoom: Math.max(16.5, m.getZoom())}); } catch (e) {}
+    var feito = false;
+    function vai() { if (feito) return; feito = true; try { var pt = m.project([lon, lat]); m.fire("click", {lngLat: W.maplibregl ? new W.maplibregl.LngLat(lon, lat) : {lng: lon, lat: lat}, point: pt, originalEvent: {}}); } catch (e) {} }
+    try { m.once("idle", vai); } catch (e) {}
+    setTimeout(vai, 1800);
+  }
+  function nicDe() {
+    var m = mapa(), fs = [];
+    if (m && m._controls) for (var i = 0; i < m._controls.length; i++) { var c = m._controls[i]; if (c && typeof c.getAll === "function" && typeof c.add === "function") { try { fs = c.getAll().features || []; } catch (e) {} break; } }
+    var o = [];
+    fs.forEach(function (f) { var p = f && f.properties || {}; Object.keys(p).forEach(function (k) { var v = String(p[k] || ""); if (/^[A-Z]{3}\d{9}$/.test(v) && o.indexOf(v) < 0) o.push(v); }); });
+    return o;
+  }
+  function chaveFc(fc) { if (!fc) return ""; var s = JSON.stringify(fc.features.map(function (f) { return f.geometry.coordinates; })); var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); }
+  function polis(g) { return g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []; }
+  function b64u(t) { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function fichaUrl(F) {
+    var passo = 1, txt = "";
+    for (var tent = 0; tent < 6; tent++) {
+      txt = F.features.map(function (f) { return polis(f.geometry).map(function (p) { return p.map(function (r) {
+        var o = r.filter(function (q, i) { return i % passo === 0 || i === r.length - 1; });
+        return o.map(function (q) { return q[0].toFixed(5) + "," + q[1].toFixed(5); }).join(" "); }).join("|"); }).join("!"); }).join("!");
+      if (txt.length < 5000) break; passo *= 2;
+    }
+    return location.origin + "/atlas/?ficha=" + b64u(txt);
+  }
+  function areaHa(F) {
+    var R = 6378137, t = 0;
+    F.features.forEach(function (f) { polis(f.geometry).forEach(function (p) { p.forEach(function (r, ri) { var a = 0; for (var i = 0; i < r.length - 1; i++) { var x1 = r[i][0] * Math.PI / 180, x2 = r[i + 1][0] * Math.PI / 180, y1 = r[i][1] * Math.PI / 180, y2 = r[i + 1][1] * Math.PI / 180; a += (x2 - x1) * (2 + Math.sin(y1) + Math.sin(y2)); } a = Math.abs(a * R * R / 2); t += ri ? -a : a; }); }); });
+    return Math.round(t / 100) / 100;
+  }
+  function hist(accao, extra) {
+    var F = terreno(); if (!F) return;
+    var d = Object.assign({accao: accao, nic: K.nic, ha: K.ha, nome: K.nome || "", ficha: fichaUrl(F), c: F.features[0] && polis(F.features[0].geometry)[0] && polis(F.features[0].geometry)[0][0] && polis(F.features[0].geometry)[0][0][0]}, extra || {});
+    api("POST", "historico", d).then(function () { K.hist = null; }).catch(function () {});
+  }
+  function procurar(q) {
+    q = String(q || "").trim(); if (!q) return;
+    K.q = q; K.res = []; K.msg = "A procurar…"; pintar();
+    var gps = /^\s*(-?\d{1,2}[.,]\d+)\s*[, ;]\s*(-?\d{1,3}[.,]\d+)\s*$/.exec(q);
+    if (gps) { var a = +gps[1].replace(",", "."), b = +gps[2].replace(",", "."), lat = Math.abs(a) <= 60 && b < 0 ? a : b, lon = lat === a ? b : a; K.msg = "A escolher a parcela nesse ponto…"; pintar(); clicarEm(lon, lat); return; }
+    var inp = D.getElementById("ipe-q"), fm = D.getElementById("ipe-busca"), lst = D.getElementById("ipe-qres");
+    if (!inp || !fm) { K.msg = "A procura do Atlas ainda não está pronta. Tente daqui a pouco."; pintar(); return; }
+    if (lst) lst.innerHTML = "";
+    inp.value = q; try { inp.dispatchEvent(new Event("input", {bubbles: true})); } catch (e) {}
+    try { if (fm.requestSubmit) fm.requestSubmit(); else fm.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true})); } catch (e) {}
+    var nic = /^[A-Za-z]{3}\s?\d{9}$/.test(q.replace(/\s/g, ""));
+    var t0 = Date.now();
+    (function ver() {
+      var li = lst ? Array.prototype.slice.call(lst.querySelectorAll("li")) : [];
+      li = li.filter(function (x) { return (x.textContent || "").trim() && !x.querySelector("li"); });
+      if (li.length) { K.res = li.slice(0, 8).map(function (x, i) { x.setAttribute("data-bal-res", String(i)); return (x.textContent || "").replace(/\s+/g, " ").trim(); }); K.msg = li.length === 1 ? "" : "Escolha o resultado:"; pintar(); if (li.length === 1 || nic) escolherRes(0); return; }
+      if (Date.now() - t0 < 7000) { setTimeout(ver, 300); return; }
+      K.msg = nic ? "O mapa foi para o prédio. Se a parcela não ficar marcada, toque nela." : "Sem resultados. Experimente o número do prédio, o concelho ou as coordenadas.";
+      ferramentaParcelas(); pintar();
+    })();
+  }
+  function escolherRes(i) {
+    var li = D.querySelector('#ipe-qres li[data-bal-res="' + i + '"]'); if (!li) return;
+    var a = li.querySelector("a,button") || li; try { a.click(); } catch (e) {}
+    K.res = []; K.msg = "Toque na parcela do terreno no mapa (pode juntar várias).";
+    setTimeout(function () { ferramentaParcelas(); var m = mapa(); if (m && !terreno()) { try { m.once("moveend", function () { setTimeout(function () { if (!terreno()) { var c = m.getCenter(); if (/^[A-Za-z]{3}\d{9}$/.test(K.q.replace(/\s/g, ""))) clicarEm(c.lng, c.lat); } }, 400); }); } catch (e) {} } }, 300);
+    pintar();
+  }
+  function aqui() {
+    if (!navigator.geolocation) { K.msg = "Este aparelho não dá a localização."; pintar(); return; }
+    K.msg = "A obter a sua localização…"; pintar();
+    navigator.geolocation.getCurrentPosition(function (p) { K.msg = "A escolher a parcela onde está…"; pintar(); clicarEm(p.coords.longitude, p.coords.latitude); },
+      function () { K.msg = "Não foi possível obter a localização. Autorize-a no navegador ou procure pelo número do prédio."; pintar(); }, {enableHighAccuracy: true, timeout: 15000});
+  }
+  function guardar() {
+    var F = terreno(); if (!F || K.ocupado) return;
+    var nome = (K.nome || "").trim() || (K.nic.length ? "Prédio " + K.nic.join(", ") : "Prédio de " + String(K.ha).replace(".", ",") + " ha");
+    var imob = W.TCD_IMOB, url = imob ? imob.rest + "guardar" : "/wp-json/tcd/v1/equipa/imoveis";
+    K.ocupado = true; K.msg = "A guardar…"; pintar();
+    fetch(url, {method: "POST", credentials: "same-origin", headers: {"Content-Type": "application/json", "X-WP-Nonce": imob ? imob.nonce : B.nonce}, body: JSON.stringify({nome: nome, geo: F, metodo: K.nic.length ? "cadastro" : "desenho", nics: K.nic.length ? K.nic : undefined})})
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || "Erro " + r.status); return j; }); })
+      .then(function () { K.ocupado = false; K.guardado = K.ultimo; K.msg = "Guardado nas suas propriedades como «" + nome + "»."; hist("guardar", {nome: nome}); pintar(); })
+      .catch(function (e) { K.ocupado = false; K.msg = "Não foi possível guardar: " + e.message; pintar(); });
+  }
+  function htmlBloco() {
+    var F = terreno(), h = "<div class='kb-cab'><b>Balcão do cadastro</b><span>procurar o prédio, ficha grátis, vender</span></div>";
+    h += "<form class='kb-f' data-bal-form='1'><input type='search' data-bal-q='1' placeholder='Número do prédio, morada, lugar ou coordenadas' value='" + esc(K.q) + "' aria-label='Procurar prédio'><button type='submit' class='kb-b p'>Procurar</button></form>" +
+      "<div class='kb-l'><button type='button' class='kb-b' data-bal-k='aqui'>Estou aqui (GPS)</button><button type='button' class='kb-b' data-bal-k='tocar'>Tocar no mapa</button>" + (F ? "<button type='button' class='kb-b' data-bal-k='limpar'>Limpar</button>" : "") + "</div>";
+    if (K.res.length) h += "<div class='kb-res'>" + K.res.map(function (t, i) { return "<button type='button' class='kb-r' data-bal-r='" + i + "'>" + esc(t) + "</button>"; }).join("") + "</div>";
+    if (K.msg) h += "<p class='kb-m'>" + esc(K.msg) + "</p>";
+    if (F) {
+      h += "<div class='kb-p'><div class='kb-pt'><b>" + (K.nic.length ? esc(K.nic.join(", ")) : "Prédio marcado") + "</b><span>" + esc(String(K.ha).replace(".", ",")) + " ha</span></div>" +
+        "<div class='kb-g'><button type='button' class='kb-b p' data-bal-k='ficha'>Ficha grátis</button><button type='button' class='kb-b' data-bal-k='enviar'>Enviar ficha</button>" +
+        "<button type='button' class='kb-b p' data-bal-k='vender'>Vender Planta, Leitura ou Base</button>" +
+        (K.guardado === K.ultimo ? "<span class='kb-ok'>Guardado</span>" : "<button type='button' class='kb-b' data-bal-k='guardar'>Guardar como propriedade</button>") + "</div>" +
+        (K.guardado === K.ultimo ? "" : "<input type='text' class='kb-n' data-bal-nome='1' placeholder='Nome (opcional): ex. Monte do Vale, Odemira' value='" + esc(K.nome) + "'>") + "</div>";
+    }
+    h += "<details class='kb-h' data-bal-hist='1'" + (K.histAberto ? " open" : "") + "><summary>Prédios consultados</summary>" + (K.hist ? (K.hist.length ? "<ul>" + K.hist.slice(0, 30).map(function (x) {
+      return "<li><span>" + esc(x.data) + "</span> " + esc(x.nome || (x.nic && x.nic.length ? x.nic.join(", ") : "Prédio")) + " · " + esc(String(x.ha || "").replace(".", ",")) + " ha · " + esc({ficha: "ficha", enviar: "ficha enviada", venda: "venda", guardar: "guardado"}[x.accao] || x.accao) + (x.ficha ? " · <a href='" + esc(x.ficha) + "' target='_blank' rel='noopener'>abrir</a>" : "") + "</li>"; }).join("") + "</ul>" : "<p>Ainda nada.</p>") : "<p>A carregar…</p>") + "</details>";
+    return h;
+  }
+  var cssK = "#ipr-balc{font:13px/1.45 Inter,system-ui,sans-serif;color:#e9e6da;border:1px solid #94BE39;border-radius:12px;background:rgba(20,26,16,.7);padding:10px 11px;margin:0 0 12px}" +
+    "html.ipr-imob #ipe-corpo>[data-pane=proj]>div#ipr-balc{display:block!important}" +
+    "#ipr-balc .kb-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px}#ipr-balc .kb-cab b{font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#cfe3a0}#ipr-balc .kb-cab span{font-size:11.5px;color:#a6aa95}" +
+    "#ipr-balc .kb-f{display:flex;gap:6px}#ipr-balc input{flex:1;min-width:0;box-sizing:border-box;padding:9px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#e9e6da;font:14px Inter,sans-serif}" +
+    "#ipr-balc .kb-n{width:100%;margin-top:8px;font-size:13px}" +
+    "#ipr-balc .kb-b{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 11px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#e9e6da;font:600 12.5px Inter,sans-serif;cursor:pointer}" +
+    "#ipr-balc .kb-b.p{border-color:#94BE39;background:rgba(148,190,57,.2);color:#eef6d6}#ipr-balc .kb-l,#ipr-balc .kb-g{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}" +
+    "#ipr-balc .kb-res{display:flex;flex-direction:column;gap:4px;margin:8px 0 0}#ipr-balc .kb-r{all:unset;cursor:pointer;padding:7px 9px;border-radius:7px;background:rgba(255,255,255,.05);font-size:12.5px}#ipr-balc .kb-r:hover{background:rgba(148,190,57,.16)}" +
+    "#ipr-balc .kb-m{margin:8px 0 0;color:#c9cbb8;font-size:12.5px}#ipr-balc .kb-p{margin:10px 0 0;padding:9px;border-radius:9px;background:rgba(148,190,57,.08);border:1px solid rgba(148,190,57,.35)}" +
+    "#ipr-balc .kb-pt{display:flex;justify-content:space-between;gap:8px}#ipr-balc .kb-pt b{font-size:14px}#ipr-balc .kb-pt span{color:#cfe3a0;font-weight:600}#ipr-balc .kb-ok{align-self:center;color:#94BE39;font-weight:600;font-size:12.5px}" +
+    "#ipr-balc .kb-h{margin:10px 0 0;font-size:12px}#ipr-balc .kb-h summary{cursor:pointer;color:#a6aa95}#ipr-balc .kb-h ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}#ipr-balc .kb-h li span{color:#a6aa95}#ipr-balc .kb-h a{color:#94BE39}" +
+    "#ipr-bal #ipr-balc{border:0;background:none;padding:0;margin:0}";
+  var stK = D.createElement("style"); stK.textContent = cssK; D.head.appendChild(stK);
+
+  function pintar() {
+    var box = D.getElementById("ipr-balc"); if (!box) return;
+    var a = D.activeElement, foco = a && box.contains(a) ? (a.getAttribute("data-bal-q") ? "q" : a.getAttribute("data-bal-nome") ? "n" : "") : "", pos = foco ? a.selectionStart : 0;
+    box.innerHTML = htmlBloco();
+    if (foco) { var e = box.querySelector(foco === "q" ? "[data-bal-q]" : "[data-bal-nome]"); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (x) {} } }
+  }
+  function verTerreno() {
+    var F = terreno(), k = chaveFc(F);
+    if (k !== K.ultimo) { K.ultimo = k; K.nic = F ? nicDe() : []; K.ha = F ? areaHa(F) : 0; if (F) { K.msg = ""; K.res = []; } S.fc = F; S.preco = null; pintar(); }
+  }
+  function lugar() {
+    var box = D.getElementById("ipr-balc");
+    {
+      var pane = D.querySelector('#ipe-corpo>[data-pane="proj"]'); if (!pane) return;
+      if (!box) { box = D.createElement("div"); box.id = "ipr-balc"; }
+      if (box.parentNode !== pane || pane.firstChild !== box) { pane.insertBefore(box, pane.firstChild); pintar(); }
+    }
+  }
+  setInterval(function () { try { lugar(); if (D.getElementById("ipr-balc")) verTerreno(); } catch (e) {} }, 700);
+
+  D.addEventListener("submit", function (ev) { var f = ev.target; if (!f || !f.getAttribute || !f.getAttribute("data-bal-form")) return; ev.preventDefault(); var q = f.querySelector("[data-bal-q]"); procurar(q && q.value); }, true);
+  D.addEventListener("input", function (ev) { var el = ev.target; if (!el || !el.getAttribute) return; if (el.getAttribute("data-bal-q")) K.q = el.value; if (el.getAttribute("data-bal-nome")) K.nome = el.value; }, true);
+  D.addEventListener("toggle", function (ev) { var el = ev.target; if (el && el.getAttribute && el.getAttribute("data-bal-hist")) { K.histAberto = el.open; if (el.open && !K.hist) api("GET", "historico").then(function (j) { K.hist = j.lista || []; pintar(); }).catch(function () { K.hist = []; pintar(); }); } }, true);
+  D.addEventListener("click", function (ev) {
+    var t = ev.target.closest && ev.target.closest("#ipr-balc [data-bal-k],#ipr-balc [data-bal-r]"); if (!t) return;
+    ev.preventDefault();
+    if (t.hasAttribute("data-bal-r")) { escolherRes(t.getAttribute("data-bal-r")); return; }
+    var a = t.getAttribute("data-bal-k"), F = terreno();
+    if (a === "aqui") aqui();
+    else if (a === "tocar") { ferramentaParcelas(); K.msg = "Toque na parcela do terreno no mapa (pode juntar várias)."; pintar(); var bx = D.getElementById("ipr-bal"); if (bx) bx.remove(); }
+    else if (a === "limpar") { var m = mapa(); if (m && m._controls) for (var i = 0; i < m._controls.length; i++) { var c = m._controls[i]; if (c && typeof c.deleteAll === "function") { try { c.deleteAll(); m.fire("draw.delete", {features: []}); } catch (e) {} } } try { localStorage.removeItem("ipe_terreno_v1"); } catch (e) {} K.msg = ""; verTerreno(); pintar(); }
+    else if (a === "ficha" && F) { var fl = D.getElementById("ipr-fg-flut"); if (fl) { try { fl.click(); } catch (e) {} } else W.open(fichaUrl(F), "_blank", "noopener"); hist("ficha"); }
+    else if (a === "enviar" && F) {
+      var url = fichaUrl(F), txt = "Ficha gratuita do terreno" + (K.nic.length ? " " + K.nic.join(", ") : "") + " (" + String(K.ha).replace(".", ",") + " ha), no IPR Atlas: " + url;
+      hist("enviar");
+      if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) { navigator.share({title: "Ficha do terreno · IPR Atlas", text: txt, url: url}).catch(function () {}); return; }
+      K.msg = ""; var bx2 = D.getElementById("ipr-balc"); pintar();
+      bx2 = D.getElementById("ipr-balc"); var d = D.createElement("div"); d.className = "kb-l";
+      d.innerHTML = "<a class='kb-b p' target='_blank' rel='noopener' href='https://wa.me/?text=" + encodeURIComponent(txt) + "'>WhatsApp</a><a class='kb-b' href='mailto:?subject=" + encodeURIComponent("Ficha do terreno · IPR Atlas") + "&body=" + encodeURIComponent(txt) + "'>E-mail</a><a class='kb-b' href='sms:?&body=" + encodeURIComponent(txt) + "'>SMS</a>";
+      var p = bx2 && bx2.querySelector(".kb-p"); if (p) p.appendChild(d);
+      try { navigator.clipboard.writeText(url).catch(function () {}); } catch (e) {}
+    }
+    else if (a === "vender" && F) { hist("venda"); abrir(); }
+    else if (a === "guardar" && F) guardar();
+  });
+
+  // «Vender a cliente» nos cartões das propriedades da Lotte (nt1128): limite usado como terreno e abre o balcão.
+  var ultCart = 0;
+  function cartoes() {
+    if (!W.iprImobEscolher) return;
+    D.querySelectorAll("#ipr-imob .ct[data-im]").forEach(function (c) {
+      if (c.querySelector("[data-bal-vk]")) return;
+      var tem = c.querySelector("[data-im-fazer]:not([disabled])"); if (!tem) return;
+      var b = D.createElement("button"); b.type = "button"; b.className = "b"; b.setAttribute("data-bal-vk", c.getAttribute("data-im")); b.textContent = "Vender a cliente";
+      b.style.cssText = "border-color:#94BE39;margin:6px 0 0";
+      tem.parentNode.appendChild(b);
+    });
+  }
+  new MutationObserver(function () { var t = Date.now(); if (t - ultCart < 250) { clearTimeout(cartoes.t); cartoes.t = setTimeout(cartoes, 260); return; } ultCart = t; cartoes(); }).observe(D.documentElement, {childList: true, subtree: true});
+  D.addEventListener("click", function (ev) {
+    var t = ev.target.closest && ev.target.closest("[data-bal-vk]"); if (!t) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (!W.iprImobEscolher(t.getAttribute("data-bal-vk"))) return;
+    setTimeout(function () { hist("venda", {nome: (t.closest(".ct") && (t.closest(".ct").querySelector("h4,b,strong") || {}).textContent) || ""}); abrir(); }, 500);
+  }, true);
 })();
