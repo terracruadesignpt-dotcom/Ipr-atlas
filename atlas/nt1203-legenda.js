@@ -14,10 +14,11 @@
 
   function en() { return (W.IPR_LINGUA || "pt") === "en"; }
   var st = D.createElement("style");
-  st.textContent = "#ipr-be-cqp .nl-cab{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;"
-    + "padding:8px 8px 8px 12px;background:var(--p1,#14200F);border-bottom:1px solid var(--ln,#2E3A26);font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.95}"
-    + "#ipr-be-cqp .nl-x{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:6px;font-size:20px;line-height:1;color:inherit}"
-    + "#ipr-be-cqp .nl-x:hover,#ipr-be-cqp .nl-x:focus-visible{background:rgba(255,255,255,.1);outline:none}"
+  st.textContent = "#ipr-be-cqp .nl-cab{position:sticky;top:0;height:0;z-index:6}"
+    + "#ipr-be-cqp .nl-x{all:unset;box-sizing:border-box;position:absolute;right:6px;top:6px;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;"
+    + "border-radius:6px;font-size:20px;line-height:1;color:inherit;background:var(--p1,#14200F);border:1px solid var(--ln,#2E3A26)}"
+    + "#ipr-be-cqp .nl-x:hover,#ipr-be-cqp .nl-x:focus-visible{background:#2a3a20;outline:none}"
+    + "#ipr-be-cqp #ipr-cq>.ipr-cq-h{padding-right:44px!important}"
     + "#ipr-be-cqp.nl-preso *{transition:none!important;animation:none!important}";
   D.head.appendChild(st);
 
@@ -31,14 +32,12 @@
     var c = p.querySelector(":scope > .nl-cab");
     if (!c) {
       c = D.createElement("div"); c.className = "nl-cab";
-      var s = D.createElement("span"); var x = D.createElement("button");
+      var x = D.createElement("button");
       x.type = "button"; x.className = "nl-x"; x.textContent = "×";
       x.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); fechar(); });
-      c.appendChild(s); c.appendChild(x);
+      c.appendChild(x);
     }
-    var tx = en() ? "Layers on" : "Camadas ligadas", tt = en() ? "Close" : "Fechar";
-    var sp = c.firstChild, xb = c.lastChild;
-    if (sp.textContent !== tx) sp.textContent = tx;
+    var tt = en() ? "Close" : "Fechar", xb = c.lastChild;
     if (xb.getAttribute("aria-label") !== tt) { xb.setAttribute("aria-label", tt); xb.title = tt; }
     if (p.firstElementChild !== c) p.insertBefore(c, p.firstChild);
   }
@@ -57,11 +56,12 @@
 
   // não piscar: altura presa e deslizador reposto enquanto a lista é refeita
   var preso = 0, alt = 0, desl = 0, mo = null, vigiado = null;
+  function repor(p) { if (Math.abs(p.scrollTop - desl) > 2 && p.scrollHeight - p.clientHeight >= desl) p.scrollTop = desl; }
   function prender(p) {
-    if (!preso) { alt = p.offsetHeight; desl = p.scrollTop; if (alt > 60) { p.style.setProperty("min-height", alt + "px", "important"); p.classList.add("nl-preso"); } }
+    if (!preso) { alt = p.offsetHeight; if (alt > 60) { p.style.setProperty("min-height", alt + "px", "important"); p.classList.add("nl-preso"); } }
     clearTimeout(preso);
-    preso = setTimeout(function () { preso = 0; p.style.removeProperty("min-height"); p.classList.remove("nl-preso"); }, 900);
-    W.requestAnimationFrame(function () { if (preso && Math.abs(p.scrollTop - desl) > 2 && p.scrollHeight > desl) p.scrollTop = desl; });
+    preso = setTimeout(function () { repor(p); preso = 0; p.style.removeProperty("min-height"); p.classList.remove("nl-preso"); }, 900);
+    setTimeout(function () { repor(p); }, 0);
   }
   function vigiar(p) {
     if (vigiado === p || !W.MutationObserver) return;
