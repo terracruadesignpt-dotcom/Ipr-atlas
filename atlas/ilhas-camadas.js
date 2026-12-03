@@ -39,11 +39,17 @@
   // EPSG:3857 com CORS a partir de terracruadesign.pt (testado a 3/12, 12h). Regra do Nuno para a DROTe: só para ver no
   // Atlas, nunca para vender; uso comercial só com autorização escrita da DROTe (ortoimagens 2023: CC BY não comercial).
   var IRIG = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/";
-  var A_IRIG = "Fonte: DROTe, IRIG-SIG da Região Autónoma da Madeira · só para visualização; uso comercial sujeito a autorização escrita da DROTe";
-  var A_ORTO23 = "Fonte: DROTe · ortoimagens de 2023 (10 cm) · CC BY, uso não comercial";
-  var A_DRAM = "Fonte: Direção Regional do Ambiente e Mar, IRIG-SIG · só para visualização; uso comercial sujeito a autorização escrita";
+  var A_IRIG = "DROTe, IRIG-SIG da Região Autónoma da Madeira · só para visualização; uso comercial sujeito a autorização escrita da DROTe";
+  var A_ORTO23 = "DROTe · ortoimagens de 2023 (10 cm) · CC BY, uso não comercial";
+  var A_DRAM = "Direção Regional do Ambiente e Mar, IRIG-SIG · só para visualização; uso comercial sujeito a autorização escrita";
   var LNEGR = "https://sig.lneg.pt/server/rest/services/";
-  var A_LNEG = "Fonte: LNEG · geoPortal da Energia e Geologia · só para visualização";
+  var A_LNEG = "LNEG · geoPortal da Energia e Geologia · só para visualização";
+  // 3/12/2026, 12h50 (Nuno: «para as ilhas era muito fixe, temos a batimetria»): EMODnet Bathymetry, GeoServer com CORS
+  // (testado a partir de terracruadesign.pt): mean_multicolour (só o mar, sem terra) e contours. Dados EMODnet, CC BY 4.0.
+  var EMOD = "https://ows.emodnet-bathymetry.eu/wms";
+  var A_EMOD = "EMODnet Bathymetry Consortium · EMODnet Digital Bathymetry (DTM) · " + CCBY;
+  var HIPSO = "Ilha da Madeira - MDT,Ilha do Porto Santo - MDT,Ilhas Desertas - MDT,Ilhas Selvagens - MDT";
+  var SOMB = "Ilha da Madeira - Sombreamento,Ilha do Porto Santo - Sombreamento,Ilhas Desertas - Sombreamento,Ilhas Selvagens - Sombreamento";
   function irig(tema, camadas) { return wms(IRIG + tema, camadas); }
   function ags(svc) { return LNEGR + svc + "/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&dpi=96&format=png32&transparent=true&f=image"; }
   var PDM_C = ["funchal", "camaralobos", "machico", "pontadosol", "portomoniz", "portosanto", "santacruz", "santana", "saovicente", "ribeirabrava", "calheta"];
@@ -140,7 +146,10 @@
       { id: "ilh-md-pgri", nome: t("Inundações ribeirinhas e costeiras (PGRI 2022–2027)", "River and coastal flooding (PGRI 2022–2027)"), url: irig("ORD_PGRI", "Inundações Ribeirinhas,Inundações Costeiras"), op: 0.7, min: 10, at: A_DRAM }
     ] },
     { reg: "madeira", sub: t("Madeira · relevo, solo e geologia", "Madeira · relief, soil and geology"), itens: [
-      { id: "ilh-md-mdt5", nome: t("Modelo digital do terreno de 5 m (DROTe, não é LiDAR)", "5 m digital terrain model (DROTe, not LiDAR)"), url: irig("DIR_cartografia_topografica_Nd2", "Madeira_5m,PortoSanto_5m,Desertas_5m,Selvagens_5m"), op: 0.7, min: 13, at: A_IRIG },
+      // 12h50 (Nuno: «o MDT é para ter logo os estilos, os hipsométricos»): o 5 m cinzento dá lugar ao Mapa Hipsométrico da RAM
+      // (TEM_Hipsometria_RAM), com cores e relevo sombreado próprios da DROTe.
+      { id: "ilh-md-hipso", nome: t("Modelo digital do terreno · hipsometria (DROTe, não é LiDAR)", "Digital terrain model · hypsometry (DROTe, not LiDAR)"), url: irig("TEM_Hipsometria_RAM", HIPSO), op: 0.75, min: 8, at: A_IRIG },
+      { id: "ilh-md-somb", nome: t("Relevo sombreado (DROTe)", "Hillshade (DROTe)"), url: irig("TEM_Hipsometria_RAM", SOMB), op: 0.45, min: 8, at: A_IRIG, semLeg: 1 },
       { id: "ilh-md-cotas", nome: t("Pontos cotados", "Spot heights"), url: irig("DIR_cartografia_topografica_Nd2", "ponto_cotado"), op: 1, min: 14, at: A_IRIG },
       { id: "ilh-md-solos", nome: t("Carta de solos (Madeira 1:50 000, Porto Santo 1:25 000)", "Soil map (Madeira 1:50,000, Porto Santo 1:25,000)"), url: irig("TEM_CartaSolos_Ram", "Carta_dos_Solos"), op: 0.65, min: 9, at: A_IRIG },
       { id: "ilh-md-geolneg", nome: t("Carta geológica do arquipélago (LNEG)", "Geological map of the archipelago (LNEG)"), url: ags("CGMadeira"), op: 0.65, min: 8, at: A_LNEG },
@@ -155,16 +164,57 @@
       { id: "ilh-md-eletr", nome: t("Rede eléctrica (linhas de tensão)", "Power lines"), url: irig("TEM_Eletricidade", "Linhas de Tensão (Nd1)"), op: 0.9, min: 11, at: A_IRIG },
       { id: "ilh-md-freg", nome: t("Concelhos e freguesias", "Municipalities and parishes"), url: irig("DIR_baram", "Concelhos,Freguesias"), op: 0.9, min: 8, at: A_IRIG }
     ] },
-    { reg: "acores", sub: t("Açores · geologia", "Azores · geology"), itens: [
+    { reg: "madeira", sub: t("Madeira · mar", "Madeira · sea"), itens: [
+      { id: "ilh-md-bat", nome: t("Batimetria · profundidade do mar (EMODnet)", "Bathymetry · sea depth (EMODnet)"), url: wms(EMOD, "emodnet:mean_multicolour"), op: 0.85, min: 6, at: A_EMOD },
+      { id: "ilh-md-batc", nome: t("Curvas batimétricas (EMODnet)", "Depth contours (EMODnet)"), url: wms(EMOD, "emodnet:contours"), op: 0.9, min: 7, at: A_EMOD, semLeg: 1 }
+    ] },
+    { reg: "acores", sub: t("Açores · geologia e mar", "Azores · geology and sea"), itens: [
+      { id: "ilh-az-bat", nome: t("Batimetria · profundidade do mar (EMODnet)", "Bathymetry · sea depth (EMODnet)"), url: wms(EMOD, "emodnet:mean_multicolour"), op: 0.85, min: 6, at: A_EMOD },
+      { id: "ilh-az-batc", nome: t("Curvas batimétricas (EMODnet)", "Depth contours (EMODnet)"), url: wms(EMOD, "emodnet:contours"), op: 0.9, min: 7, at: A_EMOD, semLeg: 1 },
       { id: "ilh-az-geolneg", nome: t("Carta geológica do arquipélago (LNEG)", "Geological map of the archipelago (LNEG)"), url: ags("CGAcores"), op: 0.65, min: 8, at: A_LNEG }
     ] }
   ];
   // Legenda do próprio serviço (WMS GetLegendGraphic) para as camadas WMS; a Natura 2000 da AEA é ArcGIS (legenda simples).
-  function legImg(it) {
-    if (it.partes) { if (it.fundo) return ""; it = { id: it.id, url: it.partes[0].url }; }
-    if (!/request=GetMap/.test(it.url) || /ilh-az-relevo/.test(it.id)) return "";
-    var u = it.url.split("?")[0] + "?service=WMS&version=1.3.0&request=GetLegendGraphic&format=image%2Fpng&layer=" + encodeURIComponent((/layers=([^&]+)/.exec(it.url) || [])[1] ? decodeURIComponent(/layers=([^&]+)/.exec(it.url)[1]) : "");
-    return '<img alt="" loading="lazy" src="' + u + '" onerror="this.remove()">';
+  // 3/12/2026, 12h50 (Nuno: «essas legendas estão todas muito foleiras»): nos QGIS Server (IRIG-SIG da Madeira, IDEiA dos
+  // Açores) a legenda vem em JSON (GetLegendGraphic format=application/json) e é desenhada aqui, no grafismo do Atlas:
+  // quadradinho de cor e nome limpo, no máximo 14 linhas. Nos GeoServer pede-se a imagem com fundo transparente e letra clara.
+  // Ortoimagens, satélite, sombreados e curvas não levam legenda.
+  function legUrl(it) {
+    var u = it.partes ? it.partes[0].url : it.url;
+    if (!u || it.semLeg || it.fundo || !/request=GetMap/.test(u) || /ilh-az-relevo/.test(it.id)) return null;
+    var m = /layers=([^&]+)/.exec(u), lay = m ? decodeURIComponent(m[1]) : "", base = u.split("?")[0];
+    var qgis = /irig-sig\.madeira|qgis_mapserv|qgisserver/.test(base);
+    return { qgis: qgis, u: base + "?service=WMS&version=1.3.0&request=GetLegendGraphic&layer=" + encodeURIComponent(lay) +
+      (qgis ? "&format=application%2Fjson" : "&format=image%2Fpng&transparent=true&LEGEND_OPTIONS=" + encodeURIComponent("fontName:Sans;fontAntiAliasing:true;fontColor:0xC9CBBE;fontSize:10;bgColor:0x000000;dpi:110;forceLabels:on")) };
+  }
+  function legImg(it) { return legUrl(it) ? '<span class="lgv" data-lgv="' + it.id + '"></span>' : ""; }
+  function limpa(t) { return String(t || "").replace(/_/g, " ").replace(/\s+/g, " ").trim(); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var legFeitas = {};
+  function preencher(it, alvo) {
+    var L = legUrl(it); if (!L || !alvo || legFeitas[it.id]) return; legFeitas[it.id] = 1;
+    if (!L.qgis) { alvo.innerHTML = '<img alt="" loading="lazy" src="' + L.u + '" onerror="this.remove()">'; return; }
+    fetch(L.u).then(function (r) { return r.json(); }).then(function (j) {
+      var it2 = [], rampa = null, mm = null;
+      (function andar(n) {
+        if (!n) return;
+        if (n.min != null && n.max != null) mm = [n.min, n.max];
+        if (n.icon && n.title != null) {
+          var tt = limpa(n.title);
+          if (/^band \d/i.test(tt)) { /* nome da banda: ignorar */ }
+          else if (/^-?[\d.,]+$/.test(tt)) { if (!rampa) rampa = { icon: null, v: [] }; rampa.v.push(tt); }
+          else it2.push({ i: n.icon, t: tt });
+        }
+        if (n.icon && n.title != null && /^band \d/i.test(limpa(n.title))) rampa = rampa || { icon: null, v: [] };
+        (n.nodes || []).concat(n.symbols || []).forEach(andar);
+        if (!n.title && n.icon && rampa && !rampa.icon) rampa.icon = n.icon;
+      })(j);
+      var h = "";
+      if (!it2.length && mm) { var f = function (v) { return Math.round(v).toLocaleString("pt-PT") + " m"; }; h = '<span class="lgr"><i></i><b>' + f(mm[0]) + "</b><b>" + f(mm[1]) + "</b></span>"; }
+      it2.slice(0, 14).forEach(function (x) { h += '<span class="lgi"><img alt="" src="data:image/png;base64,' + x.i + '">' + esc(x.t) + "</span>"; });
+      if (it2.length > 14) h += '<span class="lgi lgmais">' + t("e mais ", "and ") + (it2.length - 14) + t(" classes", " more classes") + "</span>";
+      alvo.innerHTML = h;
+    }).catch(function () { legFeitas[it.id] = 0; });
   }
   var CHAVE = "tcd_atlas_ilhas";
   var ligados = {};
@@ -238,7 +288,7 @@
     ".tilh h5{margin:8px 0 3px;font:600 11.5px Inter,system-ui,sans-serif;color:var(--mu,#666);text-transform:uppercase;letter-spacing:.04em}" +
     ".tilh label{display:flex;gap:7px;align-items:flex-start;font:13px/1.35 Inter,system-ui,sans-serif;color:var(--tx,#222);padding:3px 0;cursor:pointer}.tilh label input{margin-top:2px}" +
     ".tilh small{display:block;margin-top:6px;font-size:11px;line-height:1.4;color:var(--mu,#777)}.tilh small a{color:inherit}" +
-    ".tilh .lg{display:block;margin:2px 0 6px 22px;font-size:10.5px;line-height:1.35;color:var(--mu,#777)}.tilh .lg img{display:block;max-width:100%;max-height:220px;object-fit:contain;object-position:left top;margin-top:3px;background:#fff;border-radius:3px;padding:2px}.tilh .lg[hidden]{display:none}" +
+    ".tilh .lg{display:block;margin:2px 0 6px 22px;font-size:10.5px;line-height:1.35;color:var(--mu,#777)}.tilh .lg img{display:block;max-width:100%;max-height:200px;object-fit:contain;object-position:left top;margin-top:4px}.tilh .lgv{display:block;margin-top:4px}.tilh .lgi{display:flex;align-items:center;gap:6px;font-size:10.5px;line-height:1.3;padding:1px 0;color:var(--mu,#9a9c90)}.tilh .lgi img{display:inline-block;width:11px;height:11px;margin:0;border-radius:2px;flex:0 0 11px}.tilh .lgmais{opacity:.75;font-style:italic}.tilh .lgr{display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-items:center;margin-top:2px}.tilh .lgr i{grid-column:1/3;height:8px;border-radius:4px;background:linear-gradient(90deg,#118e7b,#41a999,#70c4b7,#9dd7ce,#c9e6e2,#f5f5f5,#ede2c8,#e5cf9b,#d8b671,#c3924c,#ad6d26)}.tilh .lgr b{font-weight:500;font-size:10px;color:var(--mu,#9a9c90)}.tilh .lgr b:last-child{text-align:right}.tilh .lg[hidden]{display:none}" +
     ".tilh .av{display:none;margin-top:6px;font-size:11.5px;color:#b6432e}.tilh.falha .av{display:block}.tilh [data-reg][hidden]{display:none}";
   function montar() {
     var cam = D.getElementById("ipe-cam"); if (!cam) return false;
@@ -258,13 +308,14 @@
       "Data from the regional governments of the Azores and Madeira and the European Environment Agency, under the licences shown on each map. These bodies are not associated with IPR Atlas. Indicative information: it does not replace consulting the authorities.") + "</small>";
     d.innerHTML = h;
     cam.insertBefore(d, cam.firstChild);
+    Object.keys(ligados).forEach(function (id) { var x = itemPor(id), lg = d.querySelector('[data-lg="' + id + '"]'); if (x && lg) preencher(x.it, lg.querySelector(".lgv")); });
     try { if (W.localStorage.getItem(CHAVE + "_ab") === "1" || Object.keys(ligados).length) d.classList.add("aberto"); } catch (e) {}
     d.addEventListener("click", function (e) { if (!e.target.closest("h4")) return; var a = d.classList.toggle("aberto"); try { W.localStorage.setItem(CHAVE + "_ab", a ? "1" : "0"); } catch (x) {} });
     d.addEventListener("change", function (e) {
       var c = e.target.closest("[data-tilh]"); if (!c) return;
       var x = itemPor(c.getAttribute("data-tilh")); if (!x) return;
       if (c.checked) { ligados[x.it.id] = 1; ligar(x); } else { delete ligados[x.it.id]; desligar(x); }
-      var lg = d.querySelector('[data-lg="' + x.it.id + '"]'); if (lg) lg.hidden = !c.checked;
+      var lg = d.querySelector('[data-lg="' + x.it.id + '"]'); if (lg) { lg.hidden = !c.checked; if (c.checked) preencher(x.it, lg.querySelector(".lgv")); }
       guardar();
     });
     return true;
