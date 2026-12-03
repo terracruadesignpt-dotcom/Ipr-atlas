@@ -33,6 +33,21 @@
   var A_DROTE_C = "© Direção Regional do Ordenamento do Território / Governo Regional da Madeira · cópia IPR Atlas";
   var MDPMT = "https://camadas.terracruadesign.pt/pmtiles/madeira/";
   var A_AEA = "© Agência Europeia do Ambiente (Natura 2000) · " + CCBY;
+  // 3/12/2026 (Nuno: «Madeira, vamos afinar e aumentar e melhorar os conteúdos»; «melhora as camadas do município de Porto
+  // Santo… disponibiliza no essencial todas as que há»; «queremos isto [geologia do LNEG] para todo o país e já nas ilhas»).
+  // IRIG-SIG da DROTe (irig-sig.madeira.gov.pt, QGIS Server, lista em themes.json, lida a 3/12/2026). Todos respondem em
+  // EPSG:3857 com CORS a partir de terracruadesign.pt (testado a 3/12, 12h). Regra do Nuno para a DROTe: só para ver no
+  // Atlas, nunca para vender; uso comercial só com autorização escrita da DROTe (ortoimagens 2023: CC BY não comercial).
+  var IRIG = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/";
+  var A_IRIG = "Fonte: DROTe, IRIG-SIG da Região Autónoma da Madeira · só para visualização; uso comercial sujeito a autorização escrita da DROTe";
+  var A_ORTO23 = "Fonte: DROTe · ortoimagens de 2023 (10 cm) · CC BY, uso não comercial";
+  var A_DRAM = "Fonte: Direção Regional do Ambiente e Mar, IRIG-SIG · só para visualização; uso comercial sujeito a autorização escrita";
+  var LNEGR = "https://sig.lneg.pt/server/rest/services/";
+  var A_LNEG = "Fonte: LNEG · geoPortal da Energia e Geologia · só para visualização";
+  function irig(tema, camadas) { return wms(IRIG + tema, camadas); }
+  function ags(svc) { return LNEGR + svc + "/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&dpi=96&format=png32&transparent=true&f=image"; }
+  var PDM_C = ["funchal", "camaralobos", "machico", "pontadosol", "portomoniz", "portosanto", "santacruz", "santana", "saovicente", "ribeirabrava", "calheta"];
+  var RAMcx = [-17.4, 32.3, -16.1, 33.2];
   function wms(base, camada) {
     return base + (base.indexOf("?") < 0 ? "?" : "&") + "service=WMS&version=1.3.0&request=GetMap&layers=" + encodeURIComponent(camada) +
       "&styles=&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png&transparent=true";
@@ -108,6 +123,40 @@
       { id: "ilh-md-est", nome: t("Estações udométricas, meteorológicas, hidrométricas e de águas subterrâneas", "Rain, weather, river and groundwater stations"), pmt: ["md-EStacoesUdometricas_ARM", "md-EstacoesMeteorologicas_LREC", "md-RedeHidrometrica_ARM", "md-RedeHidrometrica_LREC", "md-MonitorizacaoAguasSubterraneas"], g: "circle", cor: "#0d5c91", min: 9, at: A_DROTE_C },
       { id: "ilh-md-via", nome: t("Rede viária regional", "Regional road network"), pmt: ["md-TN_RedeVi_riaAMRAM"], g: "line", cor: "#8a6d3b", min: 10, at: A_DROTE_C },
       { id: "ilh-md-ap", nome: t("Áreas protegidas (DROTe)", "Protected areas (DROTe)"), pmt: ["md-PS_AreasProtegidas"], g: "fill", cor: "#3f8f3f", min: 8, at: A_DROTE_C }
+    ] },
+    // 3/12/2026: camadas do IRIG-SIG (ver o comentário de A_IRIG). Só visualização.
+    { reg: "madeira", sub: t("Madeira · imagem", "Madeira · imagery"), itens: [
+      { id: "ilh-md-orto23", nome: t("Ortoimagens 2023 · 10 cm (Madeira, Porto Santo, Desertas)", "Orthoimagery 2023 · 10 cm"), url: irig("DIR_orto_mosaico", "madeira_p1,madeira_p2,madeira_p3,madeira_p4,portosanto,desertas"), op: 1, min: 9, at: A_ORTO23, fundo: 1 },
+      { id: "ilh-md-sat26", nome: t("Imagem de satélite 2026", "Satellite image 2026"), url: irig("FIS_Imagem_Satelite", "Madeira26,Porto Santo26,Desertas26,Selvagem Pequena26"), op: 1, min: 8, at: A_IRIG, fundo: 1 }
+    ] },
+    { reg: "madeira", sub: t("Madeira · ordenamento", "Madeira · planning"), itens: [
+      { id: "ilh-md-crus", nome: t("PDM · ordenamento dos 11 concelhos (Carta do Regime do Uso do Solo)", "Municipal plans · land-use regime, 11 municipalities"),
+        url: irig("ORD_CRUS", "Solo Urbano,Solo Rústico,Ordenamento Câmara de Lobos,Plano de Urbanização Funchal,Plano de Pormenor,Ordenamento Funchal,Ordenamento Machico,Plano de Urbanização Ponta do Sol,Ordenamento Ponta do Sol,Ordenamento Porto Moniz,Ordenamento Porto Santo,Solo Urbano Ribeira Brava,Solo Rústico Ribeira Brava,Plano de Urbanização Santa Cruz,Ordenamento Santa Cruz,Ordenamento Santana,Ordenamento São Vicente"),
+        op: 0.65, min: 10, at: A_IRIG + " · indicativo: faz fé o PDM publicado" },
+      { id: "ilh-md-uopg", nome: t("PDM · perímetros urbanos e UOPG", "Municipal plans · urban perimeters and planning units"),
+        partes: PDM_C.filter(function (c) { return c !== "calheta" && c !== "ribeirabrava"; }).map(function (c) { return { url: irig("pdm_ord_" + c, "Perímetro Urbano"), cx: RAMcx }; }), op: 0.8, min: 11, at: A_IRIG },
+      { id: "ilh-md-pocmad", nome: t("POCMAD · orla costeira (modelo territorial)", "POCMAD · coastal programme"), url: irig("ORD_POCMAD_DRAM", "Modelo Territorial"), op: 0.7, min: 10, at: A_DRAM },
+      { id: "ilh-md-protram", nome: t("PROTRAM · sistema de povoamento", "PROTRAM · settlement system"), url: irig("ORD_PROTRAM", "Sistema de Povoamento"), op: 0.6, min: 9, at: A_IRIG },
+      { id: "ilh-md-pgri", nome: t("Inundações ribeirinhas e costeiras (PGRI 2022–2027)", "River and coastal flooding (PGRI 2022–2027)"), url: irig("ORD_PGRI", "Inundações Ribeirinhas,Inundações Costeiras"), op: 0.7, min: 10, at: A_DRAM }
+    ] },
+    { reg: "madeira", sub: t("Madeira · relevo, solo e geologia", "Madeira · relief, soil and geology"), itens: [
+      { id: "ilh-md-mdt5", nome: t("Modelo digital do terreno de 5 m (DROTe, não é LiDAR)", "5 m digital terrain model (DROTe, not LiDAR)"), url: irig("DIR_cartografia_topografica_Nd2", "Madeira_5m,PortoSanto_5m,Desertas_5m,Selvagens_5m"), op: 0.7, min: 13, at: A_IRIG },
+      { id: "ilh-md-cotas", nome: t("Pontos cotados", "Spot heights"), url: irig("DIR_cartografia_topografica_Nd2", "ponto_cotado"), op: 1, min: 14, at: A_IRIG },
+      { id: "ilh-md-solos", nome: t("Carta de solos (Madeira 1:50 000, Porto Santo 1:25 000)", "Soil map (Madeira 1:50,000, Porto Santo 1:25,000)"), url: irig("TEM_CartaSolos_Ram", "Carta_dos_Solos"), op: 0.65, min: 9, at: A_IRIG },
+      { id: "ilh-md-geolneg", nome: t("Carta geológica do arquipélago (LNEG)", "Geological map of the archipelago (LNEG)"), url: ags("CGMadeira"), op: 0.65, min: 8, at: A_LNEG },
+      { id: "ilh-md-geops", nome: t("Carta geológica do Porto Santo (1996)", "Geological map of Porto Santo (1996)"), url: irig("HIST_CartaGeologica_PXO", "Carta Geológica do Porto Santo"), op: 0.7, min: 10, at: A_IRIG },
+      { id: "ilh-md-cos23", nome: t("Ocupação do solo 2023 (COSRAM, por inteligência artificial)", "Land cover 2023 (COSRAM, AI)"), url: irig("DIR_COSRAM_AI", "Madeira,Porto Santo,Desertas"), op: 0.6, min: 10, at: A_IRIG }
+    ] },
+    { reg: "madeira", sub: t("Madeira · água, natureza e redes", "Madeira · water, nature and networks"), itens: [
+      { id: "ilh-md-hidro2", nome: t("Linhas de água, nascentes e quedas de água (cartografia de pormenor)", "Watercourses, springs and waterfalls (detailed mapping)"), url: irig("DRE_Hidrografia", "Curso_Agua_Nd2,Nascente_Nd2,Queda_de_Agua_Nd2,Agua_Lentica_Nd2"), op: 0.9, min: 11, at: A_IRIG },
+      { id: "ilh-md-bios", nome: t("Reservas da Biosfera (Santana e Porto Santo)", "Biosphere reserves (Santana and Porto Santo)"), partes: [{ url: irig("TEM_biosferasantana", "biosfera_santana"), cx: RAMcx }, { url: irig("TEM_biosferaportosanto", "Biosfera do Porto Santo"), cx: RAMcx }], op: 0.5, min: 8, at: A_IRIG },
+      { id: "ilh-md-monum", nome: t("Monumentos naturais", "Natural monuments"), url: irig("TEM_Areas_Classificadas", "Rede de Monumentos Naturais"), op: 0.8, min: 9, at: A_IRIG },
+      { id: "ilh-md-edif", nome: t("Edifícios (2024)", "Buildings (2024)"), url: irig("TEM_EdificiosNd1_ValorUtilizacao_2024", "EdifíciosNd1_ValorUtilização"), op: 0.8, min: 14, at: A_IRIG },
+      { id: "ilh-md-eletr", nome: t("Rede eléctrica (linhas de tensão)", "Power lines"), url: irig("TEM_Eletricidade", "Linhas de Tensão (Nd1)"), op: 0.9, min: 11, at: A_IRIG },
+      { id: "ilh-md-freg", nome: t("Concelhos e freguesias", "Municipalities and parishes"), url: irig("DIR_baram", "Concelhos,Freguesias"), op: 0.9, min: 8, at: A_IRIG }
+    ] },
+    { reg: "acores", sub: t("Açores · geologia", "Azores · geology"), itens: [
+      { id: "ilh-az-geolneg", nome: t("Carta geológica do arquipélago (LNEG)", "Geological map of the archipelago (LNEG)"), url: ags("CGAcores"), op: 0.65, min: 8, at: A_LNEG }
     ] }
   ];
   // Legenda do próprio serviço (WMS GetLegendGraphic) para as camadas WMS; a Natura 2000 da AEA é ArcGIS (legenda simples).
@@ -139,7 +188,7 @@
     var partes = it.partes ? it.partes.map(function (p, i) { return { id: it.id + "-" + i, url: p.url, cx: p.cx }; }) : [{ id: it.id, url: it.url, cx: cx }];
     var pos = antes(I, it.fundo);
     // Ortofotomapas por baixo das outras camadas das ilhas, para não as tapar
-    if (it.fundo) { var L = (I.getStyle() && I.getStyle().layers) || []; for (var j = 0; j < L.length; j++) if (/^ilh-/.test(L[j].id) && !/^ilh-az-orto/.test(L[j].id)) { pos = L[j].id; break; } }
+    if (it.fundo) { var L = (I.getStyle() && I.getStyle().layers) || []; for (var j = 0; j < L.length; j++) if (/^ilh-/.test(L[j].id) && !/^ilh-(az-orto|md-orto|md-sat)/.test(L[j].id)) { pos = L[j].id; break; } }
     partes.forEach(function (p) {
       try {
         if (!I.getSource(p.id)) I.addSource(p.id, { type: "raster", tiles: [p.url], tileSize: 256, attribution: it.at, minzoom: 6, maxzoom: 20, bounds: p.cx });

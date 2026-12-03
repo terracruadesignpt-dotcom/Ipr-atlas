@@ -28,6 +28,12 @@
     ["geo_cgp500k", GEO, "Carta Geológica de Portugal 1:500 000", "Geological map of Portugal 1:500,000", L + "CGP500k/MapServer", "show:2,1", "#8d6e63", .55, 6, LNEG, "a", "Serviços Geológicos de Portugal, 5.ª edição, 1992"],
     ["geo_cgp200k", GEO, "Carta Geológica 1:200 000 (folhas publicadas)", "Geological map 1:200,000 (published sheets)", L + "CGP200k/MapServer", null, "#795548", .6, 8, LNEG, "a", "Mosaico das folhas publicadas"],
     ["geo_cgp50k", GEO, "Carta Geológica 1:50 000 · litologia (INSPIRE)", "Geological map 1:50,000 · lithology (INSPIRE)", LI + "CartografiaGeologica/CGP50k/MapServer", "show:2", "#6d4c41", .55, 10, LNEG, "a", "Só onde há folhas 1:50 000 publicadas"],
+    // 3/12/2026 (Nuno: «queremos isto para todo o país»): geologia contínua do continente com legenda única e carta
+    // hidrogeológica 1:200 000; inventário de geossítios. As cartas das ilhas (CGMadeira, CGAcores) estão no painel das ilhas
+    // (ilhas-camadas.js), que só aparece sobre os arquipélagos.
+    ["geo_unica200k", GEO, "Geologia contínua do continente 1:200 000 (legenda única)", "Seamless geology of mainland Portugal 1:200,000 (single legend)", L + "GeologiaUnica200k/MapServer", null, "#8d6e63", .6, 7, LNEG, "a", "Junta as folhas 1:200 000 numa só legenda"],
+    ["geo_hidro200k", GEO, "Carta hidrogeológica 1:200 000", "Hydrogeological map 1:200,000", L + "CHP200k/MapServer", null, "#4f83a8", .55, 7, LNEG, "a", "Folhas publicadas"],
+    ["geo_sitios", GEO, "Geossítios (sítios com interesse geológico)", "Geosites (sites of geological interest)", L + "Geositios/MapServer", null, "#6d4c41", 1, 7, LNEG, "a", ""],
     ["geo_zsp", GEO, "Carta Geológica da Zona Sul Portuguesa 1:400 000 (Alentejo e Algarve)", "Geological map of the South Portuguese Zone 1:400,000", L + "CartaZonaSulPortuguesa/MapServer", null, "#a1887f", .6, 7, LNEG, "a", "Projecto GEO_FPI, 2020"],
     ["min_ocorr", MIN, "Ocorrências e recursos minerais (SIORMINP)", "Mineral occurrences and resources (SIORMINP)", L + "OcorrenciasMinerais/MapServer", null, "#ff6f00", 1, 7, LNEGv, "v", "Continente"],
     ["min_potencial", MIN, "Áreas potenciais de recursos minerais", "Mineral potential areas", L + "AreasPotenciaisRecursosMinerais/MapServer", null, "#f9a825", .5, 6, LNEG, "a", "Visão geral; não substitui estudo local"],
@@ -55,7 +61,7 @@
     var V = W.IPRViz; if (!V || typeof V.juntar !== "function" || !V.catalogo) return false;
     var ja = {}; V.catalogo.forEach(function (e) { if (e && e.id) ja[e.id] = 1; });
     C.forEach(function (d) {
-      if (ja[d[0]]) return;
+      if (ja[d[0]] || (d[0] === "geo_cgp500k" && ja.geo)) return; // a 1:500 000 já existe no viz.js com o id «geo»
       var e = { id: d[0], g: "solo", sub: d[1][0], subEn: d[1][1], n: d[2], en: d[3], t: "ags", url: d[4], lic: d[10], op: d[7], cor: d[6], minz: d[8], fonte: d[9] };
       if (d[5]) e.layers = d[5];
       if (d[11]) e.nota = d[11];
