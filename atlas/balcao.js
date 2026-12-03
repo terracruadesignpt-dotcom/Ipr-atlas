@@ -236,7 +236,11 @@
   function hist(accao, extra) {
     var F = terreno(); if (!F) return;
     var d = Object.assign({accao: accao, nic: K.nic, ha: K.ha, nome: K.nome || "", ficha: fichaUrl(F), c: F.features[0] && polis(F.features[0].geometry)[0] && polis(F.features[0].geometry)[0][0] && polis(F.features[0].geometry)[0][0][0]}, extra || {});
-    api("POST", "historico", d).then(function () { K.hist = null; }).catch(function () {});
+    api("POST", "historico", d).then(function () { K.hist = null; if (K.histAberto) carregarHist(); }).catch(function () {});
+  }
+  function carregarHist() {
+    var n = (K.histN = (K.histN || 0) + 1);
+    api("GET", "historico").then(function (j) { if (n === K.histN) { K.hist = j.lista || []; pintar(); } }).catch(function () { if (n === K.histN) { K.hist = []; pintar(); } });
   }
   function procurar(q) {
     q = String(q || "").trim(); if (!q) return;
@@ -341,7 +345,7 @@
 
   D.addEventListener("submit", function (ev) { var f = ev.target; if (!f || !f.getAttribute || !f.getAttribute("data-bal-form")) return; ev.preventDefault(); var q = f.querySelector("[data-bal-q]"); procurar(q && q.value); }, true);
   D.addEventListener("input", function (ev) { var el = ev.target; if (!el || !el.getAttribute) return; if (el.getAttribute("data-bal-q")) K.q = el.value; if (el.getAttribute("data-bal-nome")) K.nome = el.value; }, true);
-  D.addEventListener("toggle", function (ev) { var el = ev.target; if (el && el.getAttribute && el.getAttribute("data-bal-hist")) { K.histAberto = el.open; if (el.open && !K.hist) api("GET", "historico").then(function (j) { K.hist = j.lista || []; pintar(); }).catch(function () { K.hist = []; pintar(); }); } }, true);
+  D.addEventListener("toggle", function (ev) { var el = ev.target; if (el && el.getAttribute && el.getAttribute("data-bal-hist")) { if (el.open === !!K.histAberto) return; K.histAberto = el.open; if (el.open) carregarHist(); } }, true);
   D.addEventListener("click", function (ev) {
     var t = ev.target.closest && ev.target.closest("#ipr-balc [data-bal-k],#ipr-balc [data-bal-r]"); if (!t) return;
     ev.preventDefault();
