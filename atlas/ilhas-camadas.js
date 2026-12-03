@@ -148,7 +148,7 @@
     { reg: "madeira", sub: t("Madeira · relevo, solo e geologia", "Madeira · relief, soil and geology"), itens: [
       // 12h50 (Nuno: «o MDT é para ter logo os estilos, os hipsométricos»): o 5 m cinzento dá lugar ao Mapa Hipsométrico da RAM
       // (TEM_Hipsometria_RAM), com cores e relevo sombreado próprios da DROTe.
-      { id: "ilh-md-hipso", nome: t("Modelo digital do terreno · hipsometria (DROTe, não é LiDAR)", "Digital terrain model · hypsometry (DROTe, not LiDAR)"), url: irig("TEM_Hipsometria_RAM", HIPSO), op: 0.75, min: 8, at: A_IRIG },
+      // o MDT hipsométrico em si fica no painel «Madeira · relevo e ordenamento» (nt1202), para não aparecer duas vezes.
       { id: "ilh-md-somb", nome: t("Relevo sombreado (DROTe)", "Hillshade (DROTe)"), url: irig("TEM_Hipsometria_RAM", SOMB), op: 0.45, min: 8, at: A_IRIG, semLeg: 1 },
       { id: "ilh-md-cotas", nome: t("Pontos cotados", "Spot heights"), url: irig("DIR_cartografia_topografica_Nd2", "ponto_cotado"), op: 1, min: 14, at: A_IRIG },
       { id: "ilh-md-solos", nome: t("Carta de solos (Madeira 1:50 000, Porto Santo 1:25 000)", "Soil map (Madeira 1:50,000, Porto Santo 1:25,000)"), url: irig("TEM_CartaSolos_Ram", "Carta_dos_Solos"), op: 0.65, min: 9, at: A_IRIG },
@@ -184,6 +184,7 @@
     if (!u || it.semLeg || it.fundo || !/request=GetMap/.test(u) || /ilh-az-relevo/.test(it.id)) return null;
     var m = /layers=([^&]+)/.exec(u), lay = m ? decodeURIComponent(m[1]) : "", base = u.split("?")[0];
     var qgis = /irig-sig\.madeira|qgis_mapserv|qgisserver/.test(base);
+    if (qgis && /Hipsometria|_mosaico|Imagem_Satelite/.test(base)) lay = lay.split(",")[0]; // legenda de uma só camada
     return { qgis: qgis, u: base + "?service=WMS&version=1.3.0&request=GetLegendGraphic&layer=" + encodeURIComponent(lay) +
       (qgis ? "&format=application%2Fjson" : "&format=image%2Fpng&transparent=true&LEGEND_OPTIONS=" + encodeURIComponent("fontName:Sans;fontAntiAliasing:true;fontColor:0xC9CBBE;fontSize:10;bgColor:0x000000;dpi:110;forceLabels:on")) };
   }
