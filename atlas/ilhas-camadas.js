@@ -240,6 +240,56 @@
       { id: "ilh-az-navios", nome: t("Densidade de navios (média anual)", "Vessel density (annual average)"), url: wms(EMHA, "vesseldensity_allavg"), op: 0.6, min: 5, at: A_EMHA }
     ] }
   ];
+  // 3/12/2026, 16h48 (Nuno: «não feche os grupos, isto é transversal para todas as visualizações, organiza a informação.
+  // Organiza em categorias, subcategorias e obviamente não deve ficar tudo ligado a priori. Essas camadas estão disponíveis
+  // para qualquer utilizador do Intelligence, algumas do Explorer… E é configurado o município, o perfil do município com os
+  // que fazem sentido»). Os itens continuam definidos acima; aqui só se arrumam: região › categoria › subcategoria.
+  // Nada liga sozinho (só o que a própria pessoa deixou ligado). Explorer: vê tudo o que existe, mas as camadas técnicas
+  // (ordenamento, água, solo, cadastro, usos do mar…) aparecem trancadas com a etiqueta «Intelligence», como no mundo-camadas.
+  // Num município (IPR_ENTIDADE com nome «Município…»/«Câmara Municipal…»), as camadas úteis à Câmara sobem para a primeira
+  // categoria «Para o município» (o Bernardo revê esta lista a 4/12).
+  var ORDEM = {
+    madeira: [
+      [t("Imagem e limites", "Imagery and boundaries"), [[t("Imagem", "Imagery"), ["orto23", "sat26"]], [t("Limites administrativos", "Administrative boundaries"), ["freg"]]]],
+      [t("Relevo, geologia e solo", "Relief, geology and soil"), [[t("Relevo", "Relief"), ["somb", "curvas", "cotas"]], [t("Geologia", "Geology"), ["geolneg", "geops"]], [t("Solo e ocupação", "Soil and land cover"), ["solos", "cos23", "cosram"]]]],
+      [t("Ordenamento e propriedade", "Planning and property"), [[t("Planos", "Plans"), ["crus", "uopg", "pocmad", "protram"]], [t("Riscos", "Hazards"), ["pgri"]], [t("Propriedade e topografia", "Property and survey"), ["cad", "geod"]]]],
+      [t("Água", "Water"), [[t("Rede hidrográfica", "River network"), ["rib", "hidro2", "bac"]], [t("Massas de água e monitorização", "Water bodies and monitoring"), ["sub", "msup", "est"]]]],
+      [t("Natureza", "Nature"), [[t("Áreas classificadas", "Protected areas"), ["ap", "n2000", "bios", "monum"]]]],
+      [t("Infra-estruturas", "Infrastructure"), [[t("Transportes", "Transport"), ["via", "transp"]], [t("Edifícios e redes", "Buildings and networks"), ["edif", "eletr", "tel"]]]],
+      [t("Mar", "Sea"), [[t("Fundo do mar", "Seabed"), ["bat", "batc", "isob", "vme"]], [t("Protecção marinha", "Marine protection"), ["amp", "cet"]], [t("Património subaquático e naufrágios", "Underwater heritage and wrecks"), ["pcs", "recif", "wrk"]], [t("Usos e servidões", "Uses and easements"), ["cabos", "fund", "usos", "pot", "serv", "dpm", "navios"]]]]
+    ],
+    acores: [
+      [t("Imagem", "Imagery"), [[t("Ortofotomapas", "Orthophotos"), ["orto24", "ortov"]]]],
+      [t("Relevo, geologia e solo", "Relief, geology and soil"), [[t("Relevo", "Relief"), ["relevo"]], [t("Geologia", "Geology"), ["geolneg"]], [t("Ocupação do solo", "Land cover"), ["cosa18", "cosa07"]]]],
+      [t("Ordenamento", "Planning"), [[t("Planos especiais", "Special plans"), ["pooc", "pobhl", "poppvip"]], [t("Riscos", "Hazards"), ["inund"]]]],
+      [t("Água", "Water"), [[t("Protecção da água", "Water protection"), ["capt", "nitr"]]]],
+      [t("Natureza", "Nature"), [[t("Áreas classificadas", "Protected areas"), ["n2000", "ap", "sitios", "biosfera"]], [t("Habitats", "Habitats"), ["hab", "biotopos"]]]],
+      [t("Mar", "Sea"), [[t("Fundo do mar", "Seabed"), ["bat", "batc", "isob", "morf", "sed", "habf", "vme", "perig"]], [t("Protecção e biodiversidade marinha", "Marine protection and biodiversity"), ["pma", "meros", "geomar", "hidrot", "aves", "cet"]], [t("Património subaquático e naufrágios", "Underwater heritage and wrecks"), ["pas", "pcs", "afund", "wrk", "merg"]], [t("Usos e navegação", "Uses and navigation"), ["cabos", "farois", "surf", "navios"]]]]
+    ]
+  };
+  // Só no Intelligence (o resto vê-se também no Explorer).
+  var SO_INT = { madeira: "crus uopg pocmad protram pgri curvas cotas solos geolneg geops cos23 cosram cad geod rib hidro2 bac sub msup est via transp edif eletr tel isob vme cabos fund usos pot serv dpm navios",
+    acores: "pooc pobhl poppvip cosa18 cosa07 inund capt nitr hab biotopos geolneg isob morf sed habf vme perig cabos navios" };
+  // Perfil do município: camadas postas à frente (não ligadas).
+  var MUNI = { madeira: "crus uopg pgri cad edif via rib dpm ap freg", acores: "pooc inund capt n2000 ap cosa18" };
+  var EXPL = W.IPR_NIVEL === "explorer";
+  var ENTM = W.IPR_ENTIDADE && /^(Município|Municipio|Câmara Municipal)\b/i.test(W.IPR_ENTIDADE.nome || "");
+  (function arrumar() {
+    var porId = {}, pref = { madeira: "ilh-md-", acores: "ilh-az-" };
+    CAT.forEach(function (g) { g.itens.forEach(function (it) { porId[it.id] = it; }); });
+    var novo = [], usados = {};
+    Object.keys(ORDEM).forEach(function (reg) {
+      var intl = {}; SO_INT[reg].split(" ").forEach(function (k) { intl[pref[reg] + k] = 1; });
+      var muni = ENTM ? MUNI[reg].split(" ").map(function (k) { return pref[reg] + k; }).filter(function (id) { return porId[id]; }) : [];
+      function itens(ks) { return ks.map(function (k) { return pref[reg] + k; }).filter(function (id) { return porId[id] && !usados[id] && muni.indexOf(id) < 0; }).map(function (id) { usados[id] = 1; porId[id].intel = !!intl[id]; return porId[id]; }); }
+      if (muni.length) { muni.forEach(function (id) { usados[id] = 1; porId[id].intel = !!intl[id]; }); novo.push({ reg: reg, cat: t("Para o município", "For the municipality"), sub: t("Mais usadas pela Câmara", "Most used by the council"), itens: muni.map(function (id) { return porId[id]; }) }); }
+      ORDEM[reg].forEach(function (c) { c[1].forEach(function (sc) { var l = itens(sc[1]); if (l.length) novo.push({ reg: reg, cat: c[0], sub: sc[0], itens: l }); }); });
+    });
+    // O que não estiver na ORDEM não se perde: vai para «Outras» da sua região.
+    CAT.forEach(function (g) { var l = g.itens.filter(function (it) { return !usados[it.id]; }); if (l.length) novo.push({ reg: g.reg, cat: t("Outras", "Other"), sub: g.sub, itens: l }); });
+    CAT = novo;
+  })();
+  function tranc(it) { return EXPL && it.intel; }
   // Legenda do próprio serviço (WMS GetLegendGraphic) para as camadas WMS; a Natura 2000 da AEA é ArcGIS (legenda simples).
   // 3/12/2026, 12h50 (Nuno: «essas legendas estão todas muito foleiras»): nos QGIS Server (IRIG-SIG da Madeira, IDEiA dos
   // Açores) a legenda vem em JSON (GetLegendGraphic format=application/json) e é desenhada aqui, no grafismo do Atlas:
@@ -316,6 +366,7 @@
   var falhas = {};
   function ligar(x) {
     var it = x.it, cx = REG[x.reg].cx, I = mapa(); if (!I || !I.getStyle) return;
+    if (tranc(it)) return; // camada do Intelligence numa conta Explorer
     if (I.style ? I.style._loaded === false : (I.isStyleLoaded && !I.isStyleLoaded())) { if (I.once) I.once("styledata", function () { setTimeout(function () { if (ligados[it.id]) ligar(x); }, 0); }); return; }
     if (it.pmt) return ligarPmt(it, I);
     var partes = it.partes ? it.partes.map(function (p, i) { return { id: it.id + "-" + i, url: p.url, cx: p.cx }; }) : [{ id: it.id, url: it.url, cx: cx }];
@@ -368,10 +419,11 @@
   var CSS = ".tilh:not(.aberto)>*:not(h4){display:none}.tilh h4{cursor:pointer;display:flex;align-items:center;gap:8px;margin:0!important;font:600 13px Inter,system-ui,sans-serif;color:var(--tx,#222)}" +
     ".tilh h4::before{content:\"\";width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}.tilh.aberto h4::before{transform:rotate(90deg)}" +
     ".tilh h4 em{font:500 10.5px Inter,system-ui,sans-serif;font-style:normal;color:var(--mu,#777);margin-left:auto}" +
-    ".tilh h5{margin:8px 0 3px;font:600 11.5px Inter,system-ui,sans-serif;color:var(--mu,#666);text-transform:uppercase;letter-spacing:.04em}" +
+    ".tilh h5{margin:12px 0 2px;font:600 11.5px Inter,system-ui,sans-serif;color:var(--mu,#666);text-transform:uppercase;letter-spacing:.04em}" +
     ".tilh label{display:flex;gap:7px;align-items:flex-start;font:13px/1.35 Inter,system-ui,sans-serif;color:var(--tx,#222);padding:3px 0;cursor:pointer}.tilh label input{margin-top:2px}" +
     ".tilh small{display:block;margin-top:6px;font-size:11px;line-height:1.4;color:var(--mu,#777)}.tilh small a{color:inherit}" +
     ".tilh .lg{display:block;margin:2px 0 6px 22px;font-size:10.5px;line-height:1.35;color:var(--mu,#777)}.tilh .lg img{display:block;max-width:100%;max-height:200px;object-fit:contain;object-position:left top;margin-top:4px}.tilh .lgv{display:block;margin-top:4px}.tilh .lgi{display:flex;align-items:center;gap:6px;font-size:10.5px;line-height:1.3;padding:1px 0;color:var(--mu,#9a9c90)}.tilh .lgi img{display:inline-block;width:11px;height:11px;margin:0;border-radius:2px;flex:0 0 11px}.tilh .lgmais{opacity:.75;font-style:italic}.tilh .lgr{display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-items:center;margin-top:2px}.tilh .lgr i{grid-column:1/3;height:8px;border-radius:4px;background:linear-gradient(90deg,#118e7b,#41a999,#70c4b7,#9dd7ce,#c9e6e2,#f5f5f5,#ede2c8,#e5cf9b,#d8b671,#c3924c,#ad6d26)}.tilh .lgr b{font-weight:500;font-size:10px;color:var(--mu,#9a9c90)}.tilh .lgr b:last-child{text-align:right}.tilh .lg[hidden]{display:none}" +
+    ".tilh h6{margin:5px 0 2px;font:600 11px Inter,system-ui,sans-serif;color:var(--mu,#8a8c82)}.tilh label.bl{opacity:.6;cursor:default}.tilh label i{display:block;font-style:normal;font-size:11px;color:var(--mu,#777)}" +
     ".tilh .av{display:none;margin-top:6px;font-size:11.5px;color:#b6432e}.tilh.falha .av{display:block}.tilh [data-reg][hidden]{display:none}";
   function montar() {
     var cam = D.getElementById("ipe-cam"); if (!cam) return false;
@@ -381,9 +433,13 @@
     // «saltava» sobre as ilhas (o Nuno viu-o no Porto Santo).
     d.className = "tilh"; d.hidden = true;
     var h = "<h4><span class=\"tilh-t\">" + t("Açores e Madeira", "Azores and Madeira") + "</span><em>" + t("dados regionais", "regional data") + "</em></h4>";
+    var catAnt = {};
     CAT.forEach(function (g) {
-      h += '<div data-reg="' + g.reg + '"><h5>' + g.sub + "</h5>";
-      g.itens.forEach(function (it) { h += '<label><input type="checkbox" data-tilh="' + it.id + '"' + (ligados[it.id] ? " checked" : "") + "> <span>" + it.nome + "</span></label>" + '<span class="lg" data-lg="' + it.id + '"' + (ligados[it.id] ? "" : " hidden") + ">" + t("Fonte: ", "Source: ") + it.at + legImg(it) + "</span>"; });
+      h += '<div data-reg="' + g.reg + '">' + (catAnt[g.reg] !== g.cat ? '<h5>' + g.cat + "</h5>" : "") + "<h6>" + g.sub + "</h6>";
+      catAnt[g.reg] = g.cat;
+      g.itens.forEach(function (it) {
+        if (tranc(it)) { h += '<label class="bl" title="' + t("Do IPR Atlas Intelligence", "IPR Atlas Intelligence") + '"><input type="checkbox" disabled><span>' + it.nome + "<i>Intelligence</i></span></label>"; return; }
+        h += '<label><input type="checkbox" data-tilh="' + it.id + '"' + (ligados[it.id] ? " checked" : "") + "> <span>" + it.nome + "</span></label>" + '<span class="lg" data-lg="' + it.id + '"' + (ligados[it.id] ? "" : " hidden") + ">" + t("Fonte: ", "Source: ") + it.at + legImg(it) + "</span>"; });
       h += "</div>";
     });
     h += '<p class="av" role="status">' + t("Um dos serviços regionais não respondeu. Tente mais tarde.", "One of the regional services did not respond. Please try later.") + "</p>";
@@ -392,7 +448,7 @@
     d.innerHTML = h;
     cam.insertBefore(d, cam.firstChild);
     Object.keys(ligados).forEach(function (id) { var x = itemPor(id), lg = d.querySelector('[data-lg="' + id + '"]'); if (x && lg) preencher(x.it, lg.querySelector(".lgv")); });
-    try { if (W.localStorage.getItem(CHAVE + "_ab") === "1" || Object.keys(ligados).length) d.classList.add("aberto"); } catch (e) {}
+    try { if (W.localStorage.getItem(CHAVE + "_ab") !== "0") d.classList.add("aberto"); /* aberto por omissão (Nuno, 3/12: «não feche os grupos») */ } catch (e) {}
     d.addEventListener("click", function (e) { if (!e.target.closest("h4")) return; var a = d.classList.toggle("aberto"); try { W.localStorage.setItem(CHAVE + "_ab", a ? "1" : "0"); } catch (x) {} });
     d.addEventListener("change", function (e) {
       var c = e.target.closest("[data-tilh]"); if (!c) return;
