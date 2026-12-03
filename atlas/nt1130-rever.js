@@ -219,6 +219,8 @@
   function clicar(e) {
     var b = e.target.closest && e.target.closest("[data-bc1130]"); if (!b) return;
     e.preventDefault(); e.stopPropagation();
+    // 3/12/2026: o app.js refaz os cartões a cada clique; antes de desistir, procura outra vez o bloco original.
+    if (!ORIG || !ORIG.isConnected) { try { camadasEsquerda(); } catch (x) {} }
     if (!ORIG || !ORIG.isConnected) {
       // o cartão está a ser refeito: liga ou desliga directamente no mapa, pelo mesmo caminho do app.js
       var k0 = b.getAttribute("data-bc1130"), v = W.__ipe && W.__ipe.viz;
