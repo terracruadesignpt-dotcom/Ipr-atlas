@@ -113,6 +113,12 @@
   }
 
   // ---------- desenhar uma camada ----------
+  // o estilo do Atlas está carregado quando o JSON do estilo entrou (isStyleLoaded fica falso enquanto há mosaicos a chegar)
+  function pronto(m) {
+    return new Promise(function (ok) {
+      (function v(n) { if ((m.style && m.style._loaded) || n > 120) ok(); else setTimeout(function () { v(n + 1); }, 250); })(0);
+    });
+  }
   function novoId() { return "iprarc-" + Math.random().toString(36).slice(2, 8); }
   function corDe(info, i) {
     try {
@@ -126,7 +132,8 @@
     var m = mapa();
     if (!m) return Promise.reject(new Error("O mapa ainda não está pronto."));
     cfg.id = cfg.id || novoId();
-    return pedir(juntar(cfg.url, "f=json")).then(function (info) {
+    return Promise.all([pedir(juntar(cfg.url, "f=json")), pronto(m)]).then(function (rs) {
+      var info = rs[0];
       var consulta = /query/i.test(String(info.capabilities || "Query")) && info.type !== "Raster Layer" && info.geometryType;
       cfg.titulo = cfg.titulo || info.name || cfg.url;
       var reg = { cfg: cfg, info: info, modo: consulta ? "vector" : "imagem", ultimo: "", max: Math.min(info.maxRecordCount || 1000, 2000) };
@@ -377,8 +384,7 @@
         Object.keys(ativas).forEach(function (k) { if (!m.getSource(k)) { var cfg = ativas[k].cfg; delete ativas[k]; adicionar(cfg).catch(function () {}); } });
       });
     };
-    if (m.isStyleLoaded && m.isStyleLoaded()) go();
-    else { var espera = function () { if (m.isStyleLoaded()) { m.off("styledata", espera); go(); } }; m.on("styledata", espera); }
+    go(); // o botão não precisa do estilo; as camadas esperam por ele em pronto()
   }
   W.IPR_ARCGIS = { abrir: abrir, adicionar: adicionar, remover: remover, ativas: ativas };
   arrancar();
