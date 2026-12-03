@@ -4,7 +4,7 @@
    e o custo cresce com o número de regras CSS com :has() (eram 92): tirando-as todas, desce para menos de 1 ms. Com dezenas de
    scripts a mexer na página, o processador ficava 90 % do tempo ocupado.
    Isto troca, nas folhas de estilo, cada «X:has(Y)» por uma classe «.iprg-N» e põe essa classe nos elementos que cumprem
-   «X:has(Y)», calculado por querySelectorAll depois de haver mudanças (no máximo de 120 em 120 ms) (o resultado visual é o mesmo).
+   «X:has(Y)», calculado por querySelectorAll depois de haver mudanças (no máximo de 120 em 120 ms, ou 4 vezes o que a última volta custou, ou de 2 em 2 s com o Atlas parado; v2) (o resultado visual é o mesmo).
    Ficam como estão as regras com :hover/:focus/:checked/:active dentro do :has (não geram mudanças no DOM) e as que não se
    conseguem ler. Folhas novas (scripts que juntam <style>) são tratadas quando aparecem.
    Medido no Chrome do Nuno (03/12, 22h20): mudança no DOM de 91 ms para 2 ms; parado, ocupado 1,7 s em 30 s (antes 25 s em 33 s).
@@ -130,18 +130,25 @@
     }
     custo += performance.now() - t0; voltas++;
   }
-  var ultimaVolta = 0;
+  var ultimaVolta = 0, ultimaDuracao = 0, tPend = 0;
   function agendar() {
     if (pend) return;
-    var espera = Math.max(0, 120 - (Date.now() - ultimaVolta));
+    var parado = w.__iprCalmo && w.__iprCalmo.parado && w.__iprCalmo.parado();
+    var minimo = Math.max(120, 4 * ultimaDuracao, parado ? 2000 : 0);
+    var espera = Math.max(0, minimo - (Date.now() - ultimaVolta));
     pend = 1;
-    setTimeout(function () { requestAnimationFrame(correr); }, espera);
+    tPend = setTimeout(function () { tPend = 0; requestAnimationFrame(correr); }, espera);
   }
+  ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (t) {
+    w.addEventListener(t, function () { if (tPend) { clearTimeout(tPend); tPend = 0; requestAnimationFrame(correr); } }, { capture: true, passive: true });
+  });
   function correr() {
     {
       pend = 0; ultimaVolta = Date.now();
       if (folhas) { folhas = false; try { folhasTodas(); } catch (e) {} }
+      var t1 = performance.now();
       try { actualizar(); } catch (e) {}
+      ultimaDuracao = performance.now() - t1;
     }
   }
   new MutationObserver(function (l) {
