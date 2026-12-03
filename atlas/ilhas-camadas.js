@@ -244,7 +244,9 @@
     var cam = D.getElementById("ipe-cam"); if (!cam) return false;
     if (D.getElementById("tilh")) return true;
     var st = D.createElement("style"); st.textContent = CSS; D.head.appendChild(st);
-    var d = D.createElement("div"); d.id = "tilh"; d.className = "tilh ipr-g"; d.setAttribute("data-g", "ilhas"); d.hidden = true;
+    var d = D.createElement("div"); d.id = "tilh"; // 3/12/2026, 12h30: sem a classe ipr-g nem data-g, porque o arrumador das camadas devolvia o painel à árvore completa e ele
+    // «saltava» sobre as ilhas (o Nuno viu-o no Porto Santo).
+    d.className = "tilh"; d.hidden = true;
     var h = "<h4><span class=\"tilh-t\">" + t("Açores e Madeira", "Azores and Madeira") + "</span><em>" + t("dados regionais", "regional data") + "</em></h4>";
     CAT.forEach(function (g) {
       h += '<div data-reg="' + g.reg + '"><h5>' + g.sub + "</h5>";
@@ -272,11 +274,13 @@
     var I = mapa(), d = D.getElementById("tilh"); if (!I || !d || !I.getCenter) return;
     var r = regiao(I.getCenter());
     if (d.hidden === !!r) d.hidden = !r;
+    if (!r) d.style.removeProperty("display");
     if (r) {
       // 3/12/2026 (Nuno: no Porto Santo, «disponibiliza no essencial todas as que há»): sobre as ilhas o painel sai da árvore
       // completa (#ipr-arv, escondida no modo «O essencial») e fica logo a seguir ao painel da Madeira (#tmad, nt1202) ou no topo.
       var cam = D.getElementById("ipe-cam");
       if (cam && d.parentElement !== cam) { var md = D.getElementById("tmad"); if (md && md.parentElement === cam) cam.insertBefore(d, md.nextSibling); else cam.insertBefore(d, cam.firstChild); }
+      d.style.setProperty("display", "block", "important"); // como o #tmad (m94086): o modo «O essencial» esconde os filhos de #ipe-cam
       d.querySelectorAll("[data-reg]").forEach(function (n) { n.hidden = n.getAttribute("data-reg") !== r; });
       var tt = d.querySelector(".tilh-t"); if (tt) tt.textContent = REG[r].nome;
     }
