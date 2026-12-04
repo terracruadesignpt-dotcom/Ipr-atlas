@@ -10,6 +10,12 @@
   if (!B || W.__iprBalcao) return; W.__iprBalcao = 1;
   var IVA = 0.23, S = {aba: "nova", prod: {planta: true, leitura: false, base: false}, pag: "multibanco", r: null, lista: null, preco: null, ocupado: false, erro: "", cli: {nome: "", email: "", telefone: "", nif: "", pais: "PT", consentimento: false}, notas: "", mbway: ""};
 
+  // Pago em dinheiro (4/12/2026): a encomenda nasce paga e com factura; nome, e-mail, telefone e NIF ficam opcionais.
+  function emailOk(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || "").trim()); }
+  function cliOk() {
+    if (S.pag === "dinheiro") { var em = S.cli.email.trim(); return !em || (emailOk(em) && S.cli.consentimento); }
+    return S.cli.nome.trim() && emailOk(S.cli.email) && S.cli.consentimento;
+  }
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
   function euros(v) { v = Math.round(v * 100) / 100; return v.toLocaleString("pt-PT", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " €"; }
   function api(m, rota, corpo) {
@@ -82,8 +88,8 @@
         (p.precos.leitura != null ? opc("data-bal-prod", "leitura", S.prod.leitura, "Leitura Territorial", "Relatório do terreno: condicionantes, água, solo, fogo.", euros(p.precos.leitura) + " + IVA") : "") +
         (p.precos.base != null ? opc("data-bal-prod", "base", S.prod.base, "Base Cartográfica", "LiDAR, curvas, declives e camadas para QGIS e AutoCAD; com conta no IPR Atlas.", euros(p.precos.base) + " + IVA") : "");
       h += "<h3>3 · Cliente</h3><div class='gr'>" +
-        "<label class='f'>Nome *<input type='text' data-bal-cli='nome' autocomplete='off' value='" + esc(S.cli.nome) + "'></label>" +
-        "<label class='f'>E-mail *<input type='email' data-bal-cli='email' autocomplete='off' value='" + esc(S.cli.email) + "'></label>" +
+        "<label class='f'>Nome" + (S.pag === "dinheiro" ? " (opcional)" : " *") + "<input type='text' data-bal-cli='nome' autocomplete='off' value='" + esc(S.cli.nome) + "'></label>" +
+        "<label class='f'>E-mail" + (S.pag === "dinheiro" ? " (opcional, para enviar os documentos)" : " *") + "<input type='email' data-bal-cli='email' autocomplete='off' value='" + esc(S.cli.email) + "'></label>" +
         "<label class='f'>Telemóvel<input type='tel' data-bal-cli='telefone' autocomplete='off' value='" + esc(S.cli.telefone) + "'></label>" +
         "<label class='f'>NIF (para a factura)<input type='text' inputmode='numeric' data-bal-cli='nif' autocomplete='off' value='" + esc(S.cli.nif) + "'></label></div>" +
         opc("data-bal-cons", "1", S.cli.consentimento, "O cliente aceita a política de privacidade", "Leia-lha ou mostre-lha: terracruadesign.pt/politica-de-privacidade. Recebe uma conta para ver as encomendas.", "");
@@ -91,7 +97,8 @@
         opc("data-bal-pag", "multibanco", S.pag === "multibanco", "Referência Multibanco", "Entidade, referência e valor no ecrã, para enviar ao cliente.", "") +
         opc("data-bal-pag", "mbway", S.pag === "mbway", "MB WAY agora", "O cliente aprova no telemóvel, à sua frente.", "") +
         (S.pag === "mbway" ? "<label class='f' style='margin:0 0 8px'>Telemóvel MB WAY<input type='tel' data-bal-mbw='1' value='" + esc(S.mbway || S.cli.telefone) + "'></label>" : "") +
-        opc("data-bal-pag", "ligacao", S.pag === "ligacao", "Ligação de pagamento", "O cliente paga depois, por Multibanco, MB WAY ou cartão.", "");
+        opc("data-bal-pag", "ligacao", S.pag === "ligacao", "Ligação de pagamento", "O cliente paga depois, por Multibanco, MB WAY ou cartão.", "") +
+        opc("data-bal-pag", "dinheiro", S.pag === "dinheiro", "Pago em dinheiro", "Recebido agora, no local. Sai sempre a factura: sem NIF, em nome de consumidor final. Sem e-mail, os documentos descarregam-se aqui, em «As minhas vendas».", "");
       if (B.admin) h += opc("data-bal-teste", "1", S.teste, "Encomenda de teste", "Só administrador: sem factura.", "");
     }
     if (S.erro) h += "<div class='av' role='alert'>" + esc(S.erro) + "</div>";
@@ -99,6 +106,7 @@
   }
   function msgCliente(r) {
     var t = "Olá " + (r.cliente || "").split(" ")[0] + ", segue o pagamento da sua encomenda n.º " + r.encomenda + " no IPR Atlas (" + r.produtos.join(", ") + ", " + String(r.ha).replace(".", ",") + " ha).\n";
+    if (r.dinheiro) return "Olá" + ((r.cliente || "") && r.cliente !== "Consumidor final" ? " " + r.cliente.split(" ")[0] : "") + ", obrigado. Recebemos em dinheiro o pagamento da encomenda n.º " + r.encomenda + " no IPR Atlas (" + r.produtos.join(", ") + ", " + euros(+r.total) + ").\n" + (r.email ? "Os documentos seguem para o seu e-mail." : "Os documentos ficam disponíveis aqui: " + (r.documentos || "")) + "\n" + B.nome + " · " + B.a_favor;
     if (r.multibanco) t += "Multibanco · Entidade " + r.multibanco.entidade + " · Referência " + r.multibanco.referencia.replace(/(\d{3})(?=\d)/g, "$1 ") + " · Valor " + euros(+r.multibanco.valor) + "\n";
     else t += "Valor: " + euros(+r.total) + "\n";
     t += "Também pode pagar aqui: " + r.ligacao + "\nDepois do pagamento os documentos seguem para o seu e-mail.\n" + B.nome + " · " + B.a_favor;
@@ -109,24 +117,26 @@
     if (r.erro) h += "<div class='av'>" + esc(r.erro) + "</div>";
     if (r.multibanco) h += "<div class='mb'><span>Entidade</span><b>" + esc(r.multibanco.entidade) + "</b><span>Referência</span><b>" + esc(r.multibanco.referencia.replace(/(\d{3})(?=\d)/g, "$1 ")) + "</b><span>Valor</span><b>" + euros(+r.multibanco.valor) + "</b></div><p style='color:#A9AC9F;font-size:12.5px'>O cliente também recebe esta referência por e-mail.</p>";
     if (r.mbway) h += "<div class='mb'><span>MB WAY</span><b>pedido enviado</b><span>Telemóvel</span><b>" + esc(r.mbway.telefone) + "</b></div><p>O cliente tem " + (r.mbway.minutos || 5) + " minutos para aprovar na aplicação. <button type='button' class='b' data-bal='ver'>Ver se já pagou</button></p>";
-    if (r.pago) h += "<div class='mb'><span>Estado</span><b style='color:#94BE39'>pago</b></div>";
+    if (r.pago) h += "<div class='mb'><span>Estado</span><b style='color:#94BE39'>" + (r.dinheiro ? "pago em dinheiro" : "pago") + "</b></div>";
+    if (r.pago && r.documentos) h += "<p><a class='b' target='_blank' rel='noopener' href='" + esc(r.documentos) + "'>Documentos e factura</a>" + (r.email ? "" : " <span style='color:#A9AC9F;font-size:12.5px'>Sem e-mail: os documentos aparecem nesta página quando estiverem prontos.</span>") + "</p>";
     var m = msgCliente(r), tel = (r.telefone || "").replace(/\D/g, ""); if (tel.length === 9) tel = "351" + tel;
     h += "<h3>Enviar ao cliente</h3><div class='env'>" +
       "<a class='b p' target='_blank' rel='noopener' href='https://wa.me/" + tel + "?text=" + encodeURIComponent(m) + "'>WhatsApp</a>" +
       "<a class='b' href='sms:" + esc(r.telefone || "") + "?&body=" + encodeURIComponent(m) + "'>SMS</a>" +
       "<a class='b' href='mailto:" + esc(r.email) + "?subject=" + encodeURIComponent("Pagamento da encomenda n.º " + r.encomenda + " · IPR Atlas") + "&body=" + encodeURIComponent(m) + "'>E-mail</a>" +
       "<button type='button' class='b' data-bal='copiar'>Copiar a mensagem</button></div>" +
-      (!r.pago ? "<h3>Mudar a forma de pagamento</h3><div class='env'><button type='button' class='b' data-bal-repag='multibanco'>Nova referência Multibanco</button><button type='button' class='b' data-bal-repag='mbway'>Novo pedido MB WAY</button></div>" : "") +
+      (!r.pago ? "<h3>Mudar a forma de pagamento</h3><div class='env'><button type='button' class='b' data-bal-repag='multibanco'>Nova referência Multibanco</button><button type='button' class='b' data-bal-repag='mbway'>Novo pedido MB WAY</button><button type='button' class='b' data-bal-repag='dinheiro'>Recebi em dinheiro</button></div>" : "") +
       ""
     return h;
   }
   function corpoLista() {
     var L = S.lista;
     if (!L) return "<p>A carregar as vendas…</p>";
-    var t = L.totais, h = "<p>Pago: <b>" + euros(t.pago) + "</b> · Por pagar: <b>" + euros(t.por_pagar) + "</b> · Comissão da " + esc(L.a_favor) + " (" + L.pct + " %, sem IVA): <b>" + euros(t.comissao) + "</b></p>";
+    var t = L.totais, h = "<p>Pago: <b>" + euros(t.pago) + "</b> · Por pagar: <b>" + euros(t.por_pagar) + "</b> · Comissão da " + esc(L.a_favor) + " (" + L.pct + " %, sem IVA): <b>" + euros(t.comissao) + "</b>" + (t.dinheiro ? " · Recebido em dinheiro: <b>" + euros(t.dinheiro) + "</b>" : "") + "</p>";
+    if (L.caixa && L.caixa.length) h += "<h3>Recebido em dinheiro</h3><table><tr><th>Dia</th><th>Conta</th><th>Vendas</th><th>Total</th></tr>" + L.caixa.map(function (c) { return "<tr><td>" + esc(c.dia) + "</td><td>" + esc(c.por) + "</td><td>" + c.n + "</td><td>" + euros(+c.total) + "</td></tr>"; }).join("") + "</table>";
     if (!L.vendas.length) return h + "<p>Ainda não há vendas no balcão.</p>";
     h += "<table><tr><th>N.º</th><th>Data</th><th>Cliente</th><th>Produtos</th><th>Total</th><th>Estado</th><th></th></tr>" + L.vendas.map(function (v) {
-      var e = v.pago ? "<span class='est pago'>pago</span>" : v.estado === "cancelled" ? "<span class='est'>cancelada</span>" : "<span class='est'>por pagar</span>";
+      var e = v.pago ? "<span class='est pago'>" + (v.dinheiro ? "dinheiro" : "pago") + "</span>" : v.estado === "cancelled" ? "<span class='est'>cancelada</span>" : "<span class='est'>por pagar</span>";
       return "<tr><td>" + esc(v.encomenda) + (v.teste ? " <span class='est'>teste</span>" : "") + "</td><td>" + esc(v.data) + (B.admin && v.por ? "<br><span style='color:#8E9186'>" + esc(v.por) + "</span>" : "") + "</td><td>" + esc(v.cliente) + "</td><td>" + esc(v.produtos.join(", ")) + "</td><td>" + euros(+v.total) + "</td><td>" + e + "</td><td>" + (!v.pago && v.estado !== "cancelled" ? "<button type='button' class='b' data-bal-abrir='" + v.id + "'>Enviar de novo</button>" : "") + "</td></tr>";
     }).join("") + "</table>";
     return h;
@@ -135,14 +145,14 @@
   function desenhar() {
     var e = D.getElementById("ipr-bal"), y = 0;
     if (e) { var bd0 = e.querySelector(".bd"); y = bd0 ? bd0.scrollTop : 0; } else { e = D.createElement("div"); e.id = "ipr-bal"; e.setAttribute("role", "dialog"); e.setAttribute("aria-label", "Balcão"); D.body.appendChild(e); }
-    var nova = S.aba === "nova", podeCriar = nova && !S.r && S.preco && totalSemIva() > 0 && S.cli.nome.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.cli.email.trim()) && S.cli.consentimento && !S.ocupado;
+    var nova = S.aba === "nova", podeCriar = nova && !S.r && S.preco && totalSemIva() > 0 && cliOk() && !S.ocupado;
     e.innerHTML = "<div class='cx'><div class='hd'><h2>Balcão</h2><p>Vender no local.</p>" +
       "<div class='tb'><button type='button' data-bal-aba='nova' aria-pressed='" + nova + "'>Nova venda</button><button type='button' data-bal-aba='lista' aria-pressed='" + !nova + "'>As minhas vendas</button></div></div>" +
       "<div class='bd'>" + (nova ? corpoNova() : corpoLista()) + "</div>" +
       "<div class='ft'>" + (nova && !S.r && S.preco ? "<span class='tot'>Total: <b>" + euros(totalSemIva() * (1 + IVA)) + "</b> com IVA</span>" : "") +
       (nova && S.r ? "<button type='button' class='b' data-bal='outra'>Nova venda</button>" : "") +
       "<button type='button' class='b' data-bal='fechar'>Fechar</button>" +
-      (nova && !S.r ? "<button type='button' class='b p' data-bal='criar'" + (podeCriar ? "" : " disabled") + ">" + (S.ocupado ? "A criar…" : "Criar encomenda e pagamento") + "</button>" : "") + "</div></div>";
+      (nova && !S.r ? "<button type='button' class='b p' data-bal='criar'" + (podeCriar ? "" : " disabled") + ">" + (S.ocupado ? "A criar…" : S.pag === "dinheiro" ? "Criar encomenda paga em dinheiro" : "Criar encomenda e pagamento") + "</button>" : "") + "</div></div>";
     var bd = e.querySelector(".bd"); if (bd) bd.scrollTop = y;
   }
   function lista() { S.lista = null; desenhar(); api("GET", "lista").then(function (j) { S.lista = j; desenhar(); }).catch(function (er) { S.lista = {vendas: [], totais: {pago: 0, por_pagar: 0, comissao: 0}, pct: B.pct, a_favor: B.a_favor}; S.erro = er.message; desenhar(); }); }
@@ -165,6 +175,7 @@
     else if (t.hasAttribute("data-bal-abrir")) { var id = +t.getAttribute("data-bal-abrir"), v = (S.lista.vendas || []).filter(function (x) { return x.id === id; })[0]; if (v) { S.r = v; S.aba = "nova"; } }
     else if (t.hasAttribute("data-bal-repag")) {
       var pg = t.getAttribute("data-bal-repag"), mb = S.r.telefone || "";
+      if (pg === "dinheiro" && !W.confirm("Confirma que recebeu " + euros(+S.r.total) + " em dinheiro? A encomenda fica paga e sai a factura.")) return;
       if (pg === "mbway") { mb = W.prompt("Telemóvel MB WAY do cliente (9 algarismos):", (S.r.mbway && S.r.mbway.telefone) || mb) || ""; if (!mb) return; }
       t.disabled = true;
       api("POST", "pagar", {id: S.r.id, pagamento: pg, mbway: mb}).then(function (j) { S.r = j; desenhar(); }).catch(function (er) { S.r.erro = er.message; desenhar(); });
@@ -178,7 +189,7 @@
     var k = el.getAttribute("data-bal-cli"); if (k) S.cli[k] = el.value;
     if (el.hasAttribute("data-bal-mbw")) S.mbway = el.value;
     var b = box.querySelector("[data-ent='x'],[data-bal='criar']");
-    if (b) { var ok = S.preco && totalSemIva() > 0 && S.cli.nome.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.cli.email.trim()) && S.cli.consentimento && !S.ocupado; if (ok) b.removeAttribute("disabled"); else b.setAttribute("disabled", ""); }
+    if (b) { var ok = S.preco && totalSemIva() > 0 && cliOk() && !S.ocupado; if (ok) b.removeAttribute("disabled"); else b.setAttribute("disabled", ""); }
   });
 
   function criar() {
