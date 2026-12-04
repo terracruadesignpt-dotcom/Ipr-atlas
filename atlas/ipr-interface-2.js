@@ -2400,3 +2400,22 @@ new MutationObserver(ve).observe(D.body||D.documentElement,{childList:true});ve(
   function liga(){ var u = D.getElementById('ipe-qres'); if (!u || u.__t3) return !!u; u.__t3 = 1; new MutationObserver(vigia).observe(u, { childList: true }); arruma(); return true; }
   var n = 0; (function ciclo(){ if (liga() || ++n > 120) return; setTimeout(ciclo, 500); })();
 })();
+
+/* 04/12/2026 · reestruturação, fase 2: «tema claro» como classe no body (ipr-claro), espelho de #ipe.claro.
+   Substitui as regras «body:has(#ipe.claro) …» do ipr-interface-2.css, que obrigavam o navegador a reavaliar a página
+   inteira em cada mudança. Uma só vigia, só sobre o atributo class do #ipe. */
+(function () {
+  "use strict";
+  var D = document;
+  function ligar(ipe) {
+    function sync() { D.body.classList.toggle("ipr-claro", ipe.classList.contains("claro")); }
+    sync();
+    try { new MutationObserver(sync).observe(ipe, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+  }
+  function esperar(n) {
+    var ipe = D.getElementById("ipe");
+    if (ipe && D.body) return ligar(ipe);
+    if (n < 600) setTimeout(function () { esperar(n + 1); }, 100);
+  }
+  esperar(0);
+})();
