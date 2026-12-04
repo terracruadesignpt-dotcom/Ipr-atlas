@@ -1,4 +1,7 @@
-/* IPR Atlas · Vista de engenharia (24/11/2026). Terracrua Design.
+/* IPR Atlas · «O essencial»: a primeira vista das camadas, para todos (era «vista de engenharia», 24/11/2026). Terracrua Design.
+   04/12/2026 (Nuno: o Intelligence serve igual a engenheiros e a qualquer técnico; «O essencial» fica, com outro nome, e
+   mostra sempre o Mundo e o «Mostrar todas»): o grupo Mundo (#tao, dentro da árvore) aparece em «O essencial», e
+   «Mostrar todas as camadas» fica sempre à vista; carregado dentro de «O essencial», sai dele e abre a árvore toda.
    Nuno, 13h35: «O Atlas continua a ter muita coisa [...] vamos simplificar. Um engenheiro entra neste Atlas, isto tem que
    estar atrativo para o engenheiro.»
    1. Painel das camadas: em vez da árvore de ~370 camadas, uma lista curta escolhida para engenharia (fundo, relevo LiDAR,
@@ -78,8 +81,9 @@
   function prenderLocal() { var I = W.__ipe && W.__ipe.mapa; if (!I || lpreso) return; lpreso = true; I.on("moveend", function () { clearTimeout(ltmp); ltmp = setTimeout(local, 800); }); setTimeout(local, 1200); }
   var ON; try { ON = W.localStorage.getItem("ipr_eng") !== "0"; } catch (e) { ON = true; }
   function guardar() { try { W.localStorage.setItem("ipr_eng", ON ? "1" : "0"); } catch (e) {} }
-  var CSS = "#ipe-cam.ipr-eng-on>:not(#ipr-pdmc):not(#ipr-eng):not(#ipr-expro){display:none!important}#ipe-cam.ipr-eng-on:not(.ipr-pdm-on)>#ipr-pdmc{display:none!important}" +
-    ".ipe-sb--cam:has(#ipe-cam.ipr-eng-on) .tme-todas{display:none!important}" +
+  var CSS = "#ipe-cam.ipr-eng-on>:not(#ipr-pdmc):not(#ipr-eng):not(#ipr-expro):not(.ipr-arv){display:none!important}#ipe-cam.ipr-eng-on:not(.ipr-pdm-on)>#ipr-pdmc{display:none!important}" +
+    /* 04/12: da árvore, em «O essencial», fica só o grupo Mundo (#tao). */
+    "#ipe-cam.ipr-eng-on>.ipr-arv>:not(#tao){display:none!important}" +
     "#ipr-eng{margin:0 0 10px;color:var(--tx,#e9e6da);font:13px/1.45 Inter,system-ui,sans-serif}" +
     "#ipr-eng .eh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 2px 6px}" +
     "#ipr-eng .eh b{font-weight:600;color:var(--ac2,#cfe3a0)}#ipr-eng .eh button,#ipr-eng .ev button{background:none;border:0;color:var(--ac,#94BE39);cursor:pointer;font:inherit;font-size:12px;padding:0;text-decoration:underline}" +
@@ -297,4 +301,9 @@
   D.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#ipr-modos")) setTimeout(porAcc, 60); }, true);
   W.addEventListener("resize", function () { setTimeout(porAcc, 100); });
   W.__iprEngenharia = { ligar: function (v) { ON = !!v; guardar(); pintar(); }, pintar: pintar };
+  // 04/12: «Mostrar todas as camadas» dentro de «O essencial» sai dele primeiro (depois o entrada.js abre a árvore toda).
+  D.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest(".tme-todas");
+    if (b && ON) { ON = false; guardar(); try { pintar(); } catch (e) {} }
+  }, true);
 })();
