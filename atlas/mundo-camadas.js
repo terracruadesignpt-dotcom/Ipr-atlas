@@ -131,7 +131,8 @@
     var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     var d = document.createElement("div"); d.id = "tao"; d.className = "tao ipr-g"; d.setAttribute("data-g", "ao"); d.hidden = true;
     cam.insertBefore(d, cam.firstChild); preencher(d);
-    try { if (localStorage.getItem(CHAVE + "_ab") === "1") d.classList.add("aberto"); } catch (e) {}
+    /* aberto por omissão (regra dos painéis, 3/12/2026); fica fechado só se a pessoa o fechou */
+    var ab = true; try { ab = localStorage.getItem(CHAVE + "_ab") !== "0"; } catch (e) {} if (ab) d.classList.add("aberto");
     d.addEventListener("click", function (e) { if (!e.target.closest("h4")) return; var a = d.classList.toggle("aberto"); try { localStorage.setItem(CHAVE + "_ab", a ? "1" : "0"); } catch (x) {} });
     d.addEventListener("change", function (e) {
       var c = e.target.closest("[data-tao]"); if (!c) return;
