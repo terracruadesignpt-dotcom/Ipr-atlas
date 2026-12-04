@@ -8,6 +8,7 @@ on:
     inputs:
       camaras: { description: "DICO ou prefixos separados por vírgulas (vazio = todas)", default: "" }
       grupos: { description: "número de grupos em paralelo", default: "12" }
+      refazer: { description: "1 = refazer as câmaras indicadas mesmo que já estejam feitas (as plantas já copiadas não se repetem)", default: "" }
   schedule:
     - cron: "23 */6 * * *"
 permissions:
@@ -37,6 +38,9 @@ jobs:
           import json, os
           l = json.load(open('lista.json')); f = set(open('feitos.txt').read().split())
           pre = [p.strip() for p in "${{ github.event.inputs.camaras }}".split(',') if p.strip()]
+          if "${{ github.event.inputs.refazer }}" == '1' and pre:   # 04/12/2026: refazer câmaras já marcadas como feitas
+              f = {d for d in f if not any(d.startswith(p) for p in pre)}
+              open('feitos.txt', 'w').write('\n'.join(sorted(f)) + '\n')
           falta = [d for d in l if d not in f and (not pre or any(d.startswith(p) for p in pre))]
           n = max(1, min(int("${{ github.event.inputs.grupos || '12' }}"), len(falta)))
           g = [','.join(falta[i::n]) for i in range(n)] if falta else []

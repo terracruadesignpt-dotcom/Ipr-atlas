@@ -206,8 +206,11 @@
       S.ultimoCentro = ""; I.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 30, maxZoom: 13 });
     }).catch(function () {});
   }
-  function urlPlanta(srv, nome) { return R2 + "pmtiles/snit/" + srv + "__" + nome + ".pmtiles"; }
-  function urlLegenda(srv, nome) { return R2 + "snit/" + srv + "/" + nome + "/leg.png"; }
+  // 04/12/2026: os ficheiros no R2 têm os nomes como o snit_pdm.py os grava (esc: tudo o que não é letra, algarismo, «_», «.» ou «-»
+  // passa a «_»). Com acentos ou espaços no nome da camada (Lamego, Tavira) o endereço cru não existia e a planta não abria.
+  function nf(x) { return String(x == null ? "" : x).replace(/[^A-Za-z0-9_.\-]/g, "_"); }
+  function urlPlanta(srv, nome) { return R2 + "pmtiles/snit/" + nf(srv) + "__" + nf(nome) + ".pmtiles"; }
+  function urlLegenda(srv, nome) { return R2 + "snit/" + nf(srv) + "/" + nf(nome) + "/leg.png"; }
   function txtLigacoes() {
     var l = [t("Plantas do PDM", "PDM plans") + " · " + (S.nome || S.dico) + " (" + S.dico + ")", t("Fonte: Câmara Municipal / Direção-Geral do Território (DGT), SNIT, CC BY 4.0. Cópia IPR Atlas. Informação indicativa.", "Source: Municipality / Direção-Geral do Território (DGT), SNIT, CC BY 4.0. Indicative."),
       t("PMTiles raster, EPSG:3857, zoom 12 a 16. Abre no QGIS 3.32+ (Camada › Adicionar camada raster) e no GDAL 3.8+.", "Raster PMTiles, EPSG:3857, zoom 12-16. Opens in QGIS 3.32+ and GDAL 3.8+."), ""];
@@ -314,7 +317,7 @@
     pmtiles().then(function () {
       var I2 = mapa(); if (!I2) return;
       try {
-        I2.addSource(SRC, { type: "raster", url: "pmtiles://" + R2 + "pmtiles/snit/" + S.srv + "__" + S.escolhida + ".pmtiles", tileSize: 256,
+        I2.addSource(SRC, { type: "raster", url: "pmtiles://" + urlPlanta(S.srv, S.escolhida), tileSize: 256,
           attribution: "Plantas do PDM: Câmara Municipal / Direção-Geral do Território (DGT) · SNIT · CC BY 4.0 (cópia IPR)" });
         I2.addLayer({ id: LAY, type: "raster", source: SRC, minzoom: 10, paint: { "raster-opacity": S.op, "raster-resampling": "nearest" } });
       } catch (e) {}
@@ -374,7 +377,7 @@
         h += '<div class="op">' + t("Opacidade", "Opacity") + ' <input type="range" min="0.2" max="1" step="0.05" value="' + S.op + '" data-pdmc="op"></div>';
         if (!explorer()) h += '<button type="button" class="dlt" data-pdmc="txt">' + t("Descarregar todas as plantas deste concelho (lista de ligações)", "Download all plans of this municipality (link list)") + "</button>" +
           "<small>" + t("PMTiles abre no QGIS 3.32 ou mais recente. A lista traz as ligações de todas as plantas e legendas.", "PMTiles opens in QGIS 3.32+. The list has every link.") + "</small>";
-        if (S.escolhida) h += '<img alt="' + esc(t("Legenda da planta", "Plan legend")) + '" src="' + esc(R2 + "snit/" + S.srv + "/" + S.escolhida + "/leg.png") + '" onerror="this.remove()">';
+        if (S.escolhida) h += '<img alt="' + esc(t("Legenda da planta", "Plan legend")) + '" src="' + esc(urlLegenda(S.srv, S.escolhida)) + '" onerror="this.remove()">';
         h += "<small>" + t("Fonte: Câmara Municipal, plantas do PDM publicadas no SNIT (Fonte: Direção-Geral do Território (DGT), CC BY 4.0), copiadas pelo IPR. Informação indicativa: não substitui as plantas oficiais nem a consulta à câmara.",
           "Source: Municipality, PDM plans published on SNIT (Source: Direção-Geral do Território (DGT), CC BY 4.0), copied by IPR. Indicative only.") + "</small>";
       }

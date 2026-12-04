@@ -259,14 +259,24 @@ def camara(dico, srv, pasta, fim_t, ja=frozenset()):
     já estão nas versões snit-*). Antes, uma planta com blocos falhados deitava fora todas as outras da câmara, que eram
     copiadas outra vez na volta seguinte: em 7 dias só 27 das 270 câmaras ficaram feitas."""
     print('== %s %s' % (dico, srv), flush=True)
-    fim, cap = None, None
+    # 04/12/2026: um serviço que responde mas só traz o limite do plano (Beja 0205, Proença-a-Nova 0508, Valença 1608) não
+    # serve; passa-se ao serviço seguinte da câmara e só se fica com o primeiro que responde se nenhum tiver plantas.
+    fim, cap, prim = None, None, None
     for alt in srv.split('|'):
-        fim, cap = capacidades(alt)
-        if cap:
+        f_, c_ = capacidades(alt)
+        if not c_:
+            continue
+        if prim is None:
+            prim = (alt, f_, c_)
+        if camadas(c_):
+            fim, cap = f_, c_
             if alt != srv.split('|')[0]:
                 print('  serviço alternativo em uso:', alt, flush=True)
             srv = alt
             break
+        print('  serviço sem plantas (só limite?):', alt, flush=True)
+    if not cap and prim:
+        srv, fim, cap = prim
     if not cap:
         print('  sem GetCapabilities; fica para a próxima volta', flush=True)
         return None
