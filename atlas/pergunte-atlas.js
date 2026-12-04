@@ -905,7 +905,7 @@
     s.textContent =
       "#ipr-pa-raiz{position:absolute;z-index:42;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;max-width:calc(100% - 24px);letter-spacing:normal;text-transform:none;word-spacing:normal}" +
       "#ipr-pa-raiz>*{pointer-events:auto}" +
-      "#ipe.ipr-as-on #ipr-pa-raiz,body:has(#ipr-as-pn) #ipr-pa-raiz{display:none!important}" +
+      "#ipe.ipr-as-on #ipr-pa-raiz,body:is(#ipr-nada,.ipr-h-aspn) #ipr-pa-raiz{display:none!important}" +
       "#ipr-pa-raiz *{letter-spacing:inherit}" +
       "@media (max-width:900px){#ipe.esq-aberto #ipr-pa-raiz:not(.aberto){display:none}}" +
       "#ipr-pa-b{all:unset;pointer-events:auto;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 14px 6px 8px;border:1px solid #2E3A26;border-radius:2px;background:rgba(15,23,11,.94);color:#E4E2D8;font:600 13px/1.2 " + F2 + ";box-shadow:0 6px 20px rgba(0,0,0,.35);white-space:nowrap}" +

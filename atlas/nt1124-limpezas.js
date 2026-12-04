@@ -12,6 +12,6 @@
   var s = D.createElement("style"); s.id = "ipr-lz-css";
   s.textContent =
     "#ipr-c89-p{display:none!important}" +
-    "@media (min-width:1024px){html:has(#ipr-nav) body #ipe-mapa.ipe-mapa>.ipe-tools.ipe-tools{display:none!important}}";
+    "@media (min-width:1024px){html:is(#ipr-nada,.ipr-h-nav) body #ipe-mapa.ipe-mapa>.ipe-tools.ipe-tools{display:none!important}}";
   (D.head || D.documentElement).appendChild(s);
 })();

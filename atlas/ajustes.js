@@ -2336,7 +2336,7 @@ var JUNTAR = window.__iprJuntar || (window.__iprJuntar = function (fn) {
       var st = document.createElement("style"); st.id = "ipr-arr-css";
       st.textContent = '#ipe-cam .ipr-g[data-g="base"],#ipe-cam .ipr-g[data-g="meus"]{display:none!important}' +
         // 25/10, 19h24 (Nuno: «duas oficinas?»): fica só o botão destacado do topo; a ligação de texto repetida sai.
-        'body:has(a.ipr-painel) #ipr-painel-b{display:none!important}' +
+        'body:is(ipr-nada.ipr-nada,.ipr-h-painel) #ipr-painel-b{display:none!important}' +
         '#tao.ipr-mundo{padding:9px 10px;border-bottom:1px solid var(--ln,#ddd);border-top:0}#tao.ipr-mundo h4{font:600 13.5px Inter,system-ui,sans-serif}' +
         '#tao.ipr-mundo h4 svg{flex:none;opacity:.85}';
       document.head.appendChild(st);
@@ -5464,7 +5464,7 @@ var JUNTAR = window.__iprJuntar || (window.__iprJuntar = function (fn) {
     var seta = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239aa08f'/%3E%3C/svg%3E\")";
     st.textContent = "#ipr-pf .c{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#ipr-pf .c button{cursor:pointer}#ipr-pf.ipr-69-min .g,#ipr-pf.ipr-69-min .k,#ipr-pf.ipr-69-min>.n{display:none}" +
       "#ipr-pf button.ipr-69-m{min-width:30px;padding:6px 8px}" +
-      "body:has(#ipr-pf) #tcdfmb,body:has(#ipr-pl) #tcdfmb,body.ipr-69-sem-fm #tcdfmb{display:none!important}" +
+      "body:is(#ipr-nada,.ipr-h-pf) #tcdfmb,body:is(#ipr-nada,.ipr-h-pl) #tcdfmb,body.ipr-69-sem-fm #tcdfmb{display:none!important}" +
       "#ipr-pl select{-webkit-appearance:none;appearance:none;background-color:var(--p2,#1d221c)!important;background-image:" + seta + ";background-repeat:no-repeat;background-position:right 10px center;padding-right:28px!important;color:var(--tx,#e9eadf)!important;-webkit-text-fill-color:var(--tx,#e9eadf);opacity:1}" +
       "#ipr-pl input[type=text]{-webkit-appearance:none;appearance:none;background-color:var(--p2,#1d221c)!important;color:var(--tx,#e9eadf)!important;-webkit-text-fill-color:var(--tx,#e9eadf)}" +
       "#ipr-pl select option{background:var(--p2,#1d221c);color:var(--tx,#e9eadf)}#ipr-pl input[type=checkbox]{accent-color:var(--ac,#b5c46a)}";

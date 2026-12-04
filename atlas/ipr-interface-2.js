@@ -205,7 +205,7 @@
     if (b) { if (b.parentNode !== pq) pq.appendChild(b); }
   }
   var n = 0;
-  (function ciclo(){ try { go(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 250); })();
+  (function ciclo(){ try { if (!document.hidden) go(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 250); })();
 })();
 
 (function(){
@@ -227,7 +227,7 @@
     document.querySelectorAll('#ipe-esq .ipr-it .ipr-nome, #tao label, #tao label > span, #ipr-t62 .ipr-t62-c label').forEach(parte);
   }
   var n = 0;
-  (function ciclo(){ try { corre(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1200 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) corre(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1200 : 300); })();
 })();
 
 (function(){
@@ -302,7 +302,7 @@
     });
   }
   var n = 0;
-  (function ciclo(){ try { poe(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) poe(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
 })();
 
 (function(){
@@ -472,7 +472,7 @@
   }
   window.addEventListener('pointerdown', function(e){ var t = e.target; if (!t.closest) return; if (!t.closest('#tp-cq')) return; var p = D.getElementById('ipr-be-cqp'); aberto = p ? !p.hidden : false; }, true);
   var k = 0;
-  (function ciclo(){ try { prox(); } catch (e) {} k++; setTimeout(ciclo, k > 60 ? 1000 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) prox(); } catch (e) {} k++; setTimeout(ciclo, k > 60 ? 1000 : 300); })();
 })();
 
 (function(){
@@ -555,7 +555,7 @@
     });
   }
   var n = 0;
-  (function ciclo(){ try { cores(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) cores(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
 })();
 
 (function(){
@@ -625,7 +625,7 @@
     });
   }
   var n = 0;
-  (function ciclo(){ try { por(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) por(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
 })();
 
 (function(){
@@ -648,7 +648,7 @@
     L.hidden = largo ? false : !fechado;
   }
   var n = 0;
-  (function ciclo(){ try { lingueta(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) lingueta(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
   window.addEventListener('resize', function(){ try { lingueta(); } catch (e) {} });
 })();
 
@@ -691,7 +691,7 @@
   }, true);
   window.addEventListener('change', function(e){ if (e.target.closest) { if (e.target.closest('#tes')) setTimeout(aplicar, 0); } }, true);
   var n = 0;
-  (function ciclo(){ try { aplicar(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) aplicar(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
   window.addEventListener('resize', function(){ });
 })();
 
@@ -715,7 +715,7 @@
     L.hidden = !(window.innerWidth > 900);
   }
   var n = 0;
-  (function ciclo(){ try { aba(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) aba(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
   window.addEventListener('resize', function(){ try { aba(); } catch (e) {} });
 })();
 
@@ -770,7 +770,7 @@
     SEL = SEL === id ? '' : id; arruma();
   }, true);
   var n = 0;
-  (function ciclo(){ try { arruma(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 600 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) arruma(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 600 : 300); })();
 })();
 
 (function(){
@@ -786,7 +786,7 @@
     if (av.textContent !== ini) av.textContent = ini;
   }
   var n = 0;
-  (function ciclo(){ try { conta(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) conta(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1500 : 300); })();
 })();
 
 (function(){
@@ -824,7 +824,7 @@
     if (OPV !== 100) aplica();
   }
   var n = 0;
-  (function ciclo(){ try { deco(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1000 : 300); })();
+  (function ciclo(){ try { if (!document.hidden) deco(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1000 : 300); })();
 })();
 
 (function(){
@@ -891,7 +891,7 @@
   }
   window.addEventListener('change', function(){ setTimeout(function(){ try { sub(); } catch (e) {} }, 0); }, true);
   var n = 0;
-  (function ciclo(){ try { sub(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1200 : 400); })();
+  (function ciclo(){ try { if (!document.hidden) sub(); } catch (e) {} n++; setTimeout(ciclo, n > 60 ? 1200 : 400); })();
 })();
 (function(){
   var D = document, W = window, TAM = null, SIG = '';
@@ -1588,7 +1588,7 @@ if (window.IPR_A2_DEMO) (function(){
     x = t.closest('[data-cm-nota]'); if (x) { nota(x, x.dataset.cmNota); return; }
   }, true);
   var n = 0;
-  (function ciclo(){ try { aplica(); } catch (e) {} n++; setTimeout(ciclo, n > 40 ? 900 : 250); })();
+  (function ciclo(){ try { if (!document.hidden) aplica(); } catch (e) {} n++; setTimeout(ciclo, n > 40 ? 900 : 250); })();
 })();
 
 
@@ -1855,8 +1855,12 @@ if (window.IPR_A2_DEMO) (function(){
         return vz;
       }).filter(Boolean);
       g.querySelectorAll(':scope > .tp-vz').forEach(function(v){ if (els.indexOf(v) === -1) v.remove(); });
-      var certo = els.length === g.children.length;
-      if (certo) els.forEach(function(e, i){ if (g.children[i] !== e) certo = false; });
+      /* 26/11 (diagnóstico do Atlas pendurado): compara só a ordem dos botões deste grupo. Outro script põe ali um botão
+         a mais («Árvores e edifícios»); antes isso dava sempre «errado» e os botões eram mexidos 1 vez por segundo, para sempre,
+         o que acordava os vigias de mudanças de outros scripts. */
+      var meus = [].filter.call(g.children, function(c){ return els.indexOf(c) !== -1; });
+      var certo = meus.length === els.length;
+      if (certo) els.forEach(function(e, i){ if (meus[i] !== e) certo = false; });
       if (!certo) els.forEach(function(e){ g.appendChild(e); });
     });
     /* A rosa fica no seu contentor (.ipr-nav), que a app volta a usar; so se coloca por cima da casa reservada. */
@@ -1874,8 +1878,9 @@ if (window.IPR_A2_DEMO) (function(){
   }
   /* Corre no head do iframe: um observador arruma a caixa logo que a app a cria (sem mostrar a versao antiga).
      Depois de 15 s fica so a verificacao a cada 500 ms. */
-  var pend = false;
-  function agenda(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; try { arruma(); } catch (e) {} }); }
+  var pend = false, ultA = 0;
+  /* 25/11 (T-01): no máximo de 250 em 250 ms (antes a cada fotograma durante os primeiros 15 s: 55 voltas, 1,5 s, quase tudo a recalcular a página) */
+  function agenda(){ if (pend) return; pend = true; var f = 250 - (Date.now() - ultA); setTimeout(function(){ requestAnimationFrame(function(){ pend = false; ultA = Date.now(); try { arruma(); } catch (e) {} }); }, f > 0 ? f : 0); }
   try {
     var mo = new MutationObserver(agenda);
     mo.observe(D.documentElement, { childList: true, subtree: true });
@@ -2013,6 +2018,10 @@ if (window.IPR_A2_DEMO) (function(){
     try { marcas(); } catch (e) {}
     try { hudCurto(); } catch (e) {}
     try { solB(); } catch (e) {}
+    /* 19/11: sem nenhuma janela aberta não há nada a encostar; sair antes de medir a página (medido no Chrome do Nuno: cada
+       medição custava ~250 ms com a lista de Projectos aberta, e esta função era a que mais pagava). */
+    var algum = JAN.some(function(sel){ var e = D.querySelector(sel); if (!e) return false; if (sel === '#ipe-hud') return e.classList.contains('on'); return !e.hidden; });
+    if (!algum) return;
     var T = D.querySelector('#ipe .ipe-tools.tp-a2'); if (!T) return;
     var M = D.getElementById('ipe-mapa') || D.body, mr = M.getBoundingClientRect(), tr = T.getBoundingClientRect();
     if (!tr.width) return;
@@ -2045,8 +2054,17 @@ if (window.IPR_A2_DEMO) (function(){
       if (Math.abs(y - y0) > 0.5) e.style.setProperty('top', y + 'px', 'important');
     });
   }
-  (function ciclo2(){ try { encosta(); } catch (e) {} setTimeout(ciclo2, 250); })();
-  (function ciclo(){ try { arruma(); } catch (e) {} setTimeout(ciclo, 500); })();
+  /* 18/11 (Nuno: «para não acontecer mais nada disto, saltos, a velocidade»): medido no Chrome do Nuno, estes dois ciclos
+     corriam 4 e 2 vezes por segundo para sempre, e cada volta percorre todas as camadas da barra da esquerda (pies) e mede
+     as janelas. Agora correm quando alguma coisa muda no Atlas (elementos novos, classes, botões carregados, cliques,
+     mudanças de camadas, tamanho da janela), no máximo 4 vezes por segundo, e de 2 em 2 s por segurança. Fazem o mesmo. */
+  var ultE = 0, agE = 0;
+  function correE(){ agE = 0; if (document.hidden) return; ultE = Date.now(); try { encosta(); } catch (e) {} try { arruma(); } catch (e) {} }
+  function pedeE(){ if (agE) return; var f = 250 - (Date.now() - ultE); agE = setTimeout(correE, f > 0 ? f : 0); }
+  try { new MutationObserver(pedeE).observe(D.getElementById('ipe') || D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed', 'hidden'] }); } catch (e) {}
+  ['change', 'click', 'resize'].forEach(function(t){ window.addEventListener(t, pedeE, true); });
+  D.addEventListener('visibilitychange', pedeE);
+  (function reserva(){ pedeE(); setTimeout(reserva, 2000); })();
 })();
 
 ;/* ===== c2-js ===== */
@@ -2168,6 +2186,9 @@ if (window.IPR_A2_DEMO) (function(){
   }
   function cabecalhos(e) {
     e.querySelectorAll('.ipr-sub small').forEach(function (s) {
+      // 25/11 (commit 3037bfd, reposto a 04/12 sobre a versão de 26/11): nas subpastas do ajustes.js (li.ipr-sp) o <small> é
+      // dele e está escondido; reescrevê-lo aqui fazia um ping-pong sem fim com o ajustes.js (20 alterações por segundo).
+      if (s.parentNode && s.parentNode.classList && s.parentNode.classList.contains('ipr-sp')) return;
       if (/ligadas$/.test(s.textContent)) return;
       var b = s.querySelector('b'); if (!b) return;
       var tot = parseInt(s.textContent, 10); if (isNaN(tot)) return;
@@ -2349,3 +2370,52 @@ function ve(){var s=D.getElementById('ipr-bd');if(s)liga(s);}
 new MutationObserver(ve).observe(D.body||D.documentElement,{childList:true});ve();
 })();
 
+
+/* Pesquisa do topo: só a partir de 3 letras e sem títulos de uma ou duas letras (pedido do Pedro Bolito de 15/11, aplicado a 18/11).
+   O fecho da lista (escolher, Esc, clicar fora, apagar) já existia; isto acrescenta a parte do app.js sem lhe mexer:
+   - com menos de 3 caracteres a pesquisa não corre (coordenadas e NIC têm sempre mais);
+   - num resultado cujo título tem 2 caracteres ou menos, o título passa a ser a parte seguinte do endereço. */
+(function(){
+  var D = document;
+  D.addEventListener('submit', function(e){
+    var f = e.target; if (!f || f.id !== 'ipe-busca') return;
+    var q = D.getElementById('ipe-q'), v = q ? q.value.trim() : '';
+    if (v.length > 0 && v.length < 3) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      var u = D.getElementById('ipe-qres'); if (u) u.innerHTML = '';
+    }
+  }, true);
+  function arruma(){
+    var u = D.getElementById('ipe-qres'); if (!u) return;
+    u.querySelectorAll('[data-res]:not([data-t3])').forEach(function(bt){
+      bt.setAttribute('data-t3', '1');
+      var b = bt.querySelector('b'), s = bt.querySelector('small');
+      if (!b || !s || b.textContent.trim().length > 2) return;
+      var p = s.textContent.split(', '); if (!p[0]) return;
+      b.textContent = p.shift(); s.textContent = p.join(', ');
+    });
+  }
+  var ult = 0, pend = null;
+  function vigia(){ var a = Date.now(); if (a - ult >= 250) { ult = a; arruma(); } else if (!pend) { pend = setTimeout(function(){ pend = null; ult = Date.now(); arruma(); }, 250); } }
+  function liga(){ var u = D.getElementById('ipe-qres'); if (!u || u.__t3) return !!u; u.__t3 = 1; new MutationObserver(vigia).observe(u, { childList: true }); arruma(); return true; }
+  var n = 0; (function ciclo(){ if (liga() || ++n > 120) return; setTimeout(ciclo, 500); })();
+})();
+
+/* 04/12/2026 · reestruturação, fase 2: «tema claro» como classe no body (ipr-claro), espelho de #ipe.claro.
+   Substitui as regras «body:has(#ipe.claro) …» do ipr-interface-2.css, que obrigavam o navegador a reavaliar a página
+   inteira em cada mudança. Uma só vigia, só sobre o atributo class do #ipe. */
+(function () {
+  "use strict";
+  var D = document;
+  function ligar(ipe) {
+    function sync() { D.body.classList.toggle("ipr-claro", ipe.classList.contains("claro")); }
+    sync();
+    try { new MutationObserver(sync).observe(ipe, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+  }
+  function esperar(n) {
+    var ipe = D.getElementById("ipe");
+    if (ipe && D.body) return ligar(ipe);
+    if (n < 600) setTimeout(function () { esperar(n + 1); }, 100);
+  }
+  esperar(0);
+})();
