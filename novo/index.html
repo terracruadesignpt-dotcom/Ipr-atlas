@@ -94,6 +94,9 @@ html,body{margin:0;height:100%;background:var(--esc);color:var(--papel);font:15p
 <div class="camadas" role="group" aria-label="Camadas">
   <label><input type="checkbox" data-cam="cad"> Cadastro</label>
   <label><input type="checkbox" data-cam="cos"> Ocupação do solo 2023</label>
+  <label><input type="checkbox" data-cam="ren"> REN</label>
+  <label><input type="checkbox" data-cam="ran"> RAN</label>
+  <label><input type="checkbox" data-cam="pir"> Perigosidade de incêndio</label>
   <label><input type="checkbox" data-cam="freg"> Freguesias</label>
 </div>
 
@@ -132,6 +135,9 @@ var map=new maplibregl.Map({
       dem:{type:"raster-dem",tiles:["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"],tileSize:512,encoding:"terrarium",maxzoom:17,attribution:"Relevo · Mapterhorn, LiDAR DGT"},
       cad:{type:"vector",tiles:[OGC+"cadastro/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt"],minzoom:12,maxzoom:16,attribution:"Cadastro · DGT"},
       cos:{type:"vector",tiles:[OGC+"cos2023v1/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt"],minzoom:6,maxzoom:15,attribution:"COS2023 · DGT"},
+      ren:{type:"vector",tiles:[OGC+"srup_ren_areal/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt"],minzoom:6,maxzoom:15,attribution:"REN · SRUP, DGT"},
+      ran:{type:"vector",tiles:[OGC+"srup_ran/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt"],minzoom:6,maxzoom:15,attribution:"RAN · SRUP, DGT"},
+      pir:{type:"vector",tiles:[OGC+"srup_perigosidade_inc_rural/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt"],minzoom:8,maxzoom:15,attribution:"Perigosidade de incêndio rural · SRUP, DGT"},
       freg:{type:"vector",tiles:[OGC+"freguesias/tiles/WebMercatorQuad/{z}/{y}/{x}?f=mvt"],minzoom:6,maxzoom:12,attribution:"CAOP 2025 · DGT"},
       sel:{type:"geojson",data:{type:"FeatureCollection",features:[]}},
       med:{type:"geojson",data:{type:"FeatureCollection",features:[]}}
@@ -142,6 +148,12 @@ var map=new maplibregl.Map({
       {id:"o23",type:"raster",source:"o23",layout:{visibility:"none"}},
       {id:"relevo",type:"hillshade",source:"dem",layout:{visibility:"none"},paint:{"hillshade-shadow-color":"#14200F","hillshade-highlight-color":"#F4F2EB","hillshade-accent-color":"#404632"}},
       {id:"cos",type:"fill",source:"cos","source-layer":"cos2023v1",layout:{visibility:"none"},paint:{"fill-opacity":.55,"fill-outline-color":"rgba(20,32,15,.35)","fill-color":COR_COS}},
+      {id:"pir",type:"fill",source:"pir","source-layer":"srup_perigosidade_inc_rural",layout:{visibility:"none"},paint:{"fill-opacity":.5,"fill-color":["match",["get","tipologia"],"Muito Baixa","#C9CFBC","Baixa","#A9B88A","Média","#e8c15a","Alta","#e0803a","Muito Alta","#c0504d","#888"]}},
+      {id:"ren",type:"fill",source:"ren","source-layer":"srup_ren_areal",layout:{visibility:"none"},paint:{"fill-color":"#3f9e6e","fill-opacity":.4,"fill-outline-color":"#2c6e4c"}},
+      {id:"ran",type:"fill",source:"ran","source-layer":"srup_ran",layout:{visibility:"none"},paint:{"fill-color":"#d9a441","fill-opacity":.45,"fill-outline-color":"#9c7226"}},
+      {id:"q-ren",type:"fill",source:"ren","source-layer":"srup_ren_areal",layout:{visibility:"none"},paint:{"fill-opacity":0}},
+      {id:"q-ran",type:"fill",source:"ran","source-layer":"srup_ran",layout:{visibility:"none"},paint:{"fill-opacity":0}},
+      {id:"q-pir",type:"fill",source:"pir","source-layer":"srup_perigosidade_inc_rural",layout:{visibility:"none"},paint:{"fill-opacity":0}},
       {id:"cad",type:"line",source:"cad","source-layer":"parcelas",minzoom:13,layout:{visibility:"none"},paint:{"line-color":"#F4F2EB","line-width":["interpolate",["linear"],["zoom"],13,.4,17,1.4],"line-opacity":.8}},
       {id:"freg",type:"line",source:"freg","source-layer":"cont_freguesias",layout:{visibility:"none"},paint:{"line-color":"#e8c15a","line-width":1.4,"line-dasharray":[3,2]}},
       {id:"sel-f",type:"fill",source:"sel",paint:{"fill-color":"#94BE39","fill-opacity":.22}},
@@ -238,8 +250,8 @@ function mostrarPredios(){
     '<dt>Freguesia</dt><dd id="p-freg">'+(fregCache[p.administrativeunit]||p.administrativeunit)+'</dd></dl>'+
     '<h3>Ocupação do solo (COS2023)</h3><div id="p-cos" class="espera">a ler…</div>'+
     '<h3>Relevo</h3><div id="p-rel" class="espera">a ler…</div>'+
-    '<h3>Condicionantes</h3><div id="p-cond" class="espera">a ler…</div>'+
-    '<p class="nota">Cadastro predial e COS2023 da DGT; relevo Mapterhorn sobre LiDAR da DGT; Rede Natura e áreas protegidas do ICNF; zonas adjacentes e rede hidrográfica da Agência Portuguesa do Ambiente. Valores por amostragem, para ler o terreno; não substituem a certidão matricial, o registo predial nem um levantamento.</p>'+
+    '<h3>Condicionantes</h3><div id="p-cond" class="espera">a ler…</div><div id="p-srup" class="espera"></div>'+
+    '<p class="nota">Cadastro predial e COS2023 da DGT; relevo Mapterhorn sobre LiDAR da DGT; REN, RAN e perigosidade de incêndio das servidões e restrições (SRUP) da DGT; Rede Natura e áreas protegidas do ICNF; zonas adjacentes e rede hidrográfica da Agência Portuguesa do Ambiente. Valores por amostragem, para ler o terreno; não substituem a certidão matricial, o registo predial nem um levantamento.</p>'+
     '<div class="acoes"><button id="p-link">Copiar ligação</button><button id="p-pdf">Imprimir ou PDF</button></div>';
   $("#p-link").onclick=copiarLigacao; $("#p-pdf").onclick=imprimir;
   guardarNoEndereco();
@@ -314,6 +326,7 @@ function ficha(fs){
     var el=$("#p-cos"); el.className=""; el.innerHTML=barras(l4);
   }).catch(function(){var el=$("#p-cos");if(el)el.textContent="O serviço da COS não respondeu.";});
   condicionantes(fs,id);
+  srup(A,id);
   // relevo
   relevo(A).then(function(R){
     if(id!==fichaN)return; var el=$("#p-rel"); el.className="";
@@ -352,8 +365,29 @@ function condicionantes(fs,id){
       else {var n=i===4?[]:r.map(L[i][2]).filter(Boolean), u=n.filter(function(x,j){return n.indexOf(x)===j}); v=i===4?r.length+(r.length>1?" troços":" troço")+", ordem de Strahler até "+Math.max.apply(null,r.map(function(a){return +a.streamorder_order||0})):esc(u.join("; "));}
       h+='<dt>'+L[i][0]+'</dt><dd>'+v+'</dd>';
     });
-    el.innerHTML=h+'</dl><p class="nota">Indicação, não substitui a planta de condicionantes do PDM. RAN, REN e PDM do SNIT entram a seguir.</p>';
+    el.innerHTML=h+'</dl>';
   });
+}
+
+// REN, RAN e perigosidade de incêndio: mosaicos vectoriais da DGT lidos nos pontos de amostragem (o prédio tem de estar à vista)
+function srup(A,id){
+  var Q=["q-ren","q-ran","q-pir"]; Q.forEach(function(l){map.setLayoutProperty(l,"visibility","visible")});
+  if(predios.length) enquadrar(predios);
+  setTimeout(function(){map.once("idle",function(){
+    if(id!==fichaN)return; var n=0,ren=0,ran=0,pir={}, W=map.getCanvas().clientWidth,H=map.getCanvas().clientHeight;
+    A.pts.forEach(function(p){var s=map.project(p); if(s.x<0||s.y<0||s.x>W||s.y>H)return; n++;
+      var f=map.queryRenderedFeatures(s,{layers:Q}), L=f.map(function(x){return x.layer.id});
+      if(L.indexOf("q-ren")>=0)ren++; if(L.indexOf("q-ran")>=0)ran++;
+      f.filter(function(x){return x.layer.id==="q-pir"}).slice(0,1).forEach(function(x){var k=x.properties.tipologia;pir[k]=(pir[k]||0)+1});});
+    Q.forEach(function(l){map.setLayoutProperty(l,"visibility","none")});
+    var el=$("#p-srup"); if(!el)return; el.className="";
+    if(!n){el.textContent="";return;}
+    var pc=function(x){return Math.round(100*x/n)+" %"}, ord=["Muito Alta","Alta","Média","Baixa","Muito Baixa"], cor={"Muito Baixa":"#C9CFBC","Baixa":"#A9B88A","Média":"#e8c15a","Alta":"#e0803a","Muito Alta":"#c0504d"};
+    var tp=Object.keys(pir).reduce(function(s,k){return s+pir[k]},0);
+    el.innerHTML='<dl><dt>REN</dt><dd>'+(ren?pc(ren)+" do prédio":"não")+'</dd><dt>RAN</dt><dd>'+(ran?pc(ran)+" do prédio":"não")+'</dd></dl>'+
+      (tp?'<p class="nota" style="margin:8px 0 4px">Perigosidade de incêndio rural</p>'+barras(ord.filter(function(k){return pir[k]}).map(function(k){return [k,Math.round(100*pir[k]/tp),cor[k]]})):'')+
+      '<p class="nota">Indicação a partir das servidões publicadas; não substitui a planta de condicionantes do PDM nem a consulta à câmara.</p>';
+  })},50);
 }
 
 var telhas={};
