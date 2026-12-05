@@ -107,10 +107,14 @@ function norm(s) {
 let FREGS = null;
 async function todasFreguesias() {
   if (FREGS) return FREGS;
-  try { const c = sessionStorage.getItem('ext_fregs'); if (c) return (FREGS = JSON.parse(c)); } catch (e) {}
-  const j = await jget(O + 'freguesias/items?f=json&limit=5000&skipGeometry=true&properties=freguesia,municipio,dtmnfr,area_ha');
-  FREGS = (j.features || []).map(f => ({ n: f.properties.freguesia, m: f.properties.municipio, c: f.properties.dtmnfr, ha: f.properties.area_ha }));
-  try { sessionStorage.setItem('ext_fregs', JSON.stringify(FREGS)); } catch (e) {}
+  try { const c = sessionStorage.getItem('ext_fregs3'); if (c) return (FREGS = JSON.parse(c)); } catch (e) {}
+  const base = O + 'freguesias/items?f=json&limit=100&skipGeometry=true&properties=freguesia,municipio,dtmnfr,area_ha&offset=';
+  const j0 = await jget(base + 0), tot = j0.numberMatched || 3100, pags = [];
+  for (let off = 100; off < tot; off += 100) pags.push(off);
+  const out = [...(j0.features || [])];
+  for (let i = 0; i < pags.length; i += 8) { const R = await Promise.all(pags.slice(i, i + 8).map(o => jget(base + o))); R.forEach(j => out.push(...(j.features || []))); }
+  FREGS = out.map(f => ({ n: f.properties.freguesia, m: f.properties.municipio, c: f.properties.dtmnfr, ha: f.properties.area_ha }));
+  try { sessionStorage.setItem('ext_fregs3', JSON.stringify(FREGS)); } catch (e) {}
   return FREGS;
 }
 function sobrepoe(a, b) { const A = a.split(' ').filter(x => x.length > 2), B = new Set(b.split(' ')); return A.filter(x => B.has(x)).length; }
@@ -139,11 +143,11 @@ async function escolherFreguesias(d) {
 async function predios(cods, cb) {
   const out = [];
   for (const c of cods) {
-    for (let off = 0; off < 8000; off += 1000) {
-      const j = await jget(O + 'cadastro/items?f=json&limit=1000&offset=' + off + '&administrativeunit=' + c);
-      const fs = j.features || []; out.push(...fs); cb(out.length);
-      if (fs.length < 1000) break;
-    }
+    const base = O + 'cadastro/items?f=json&limit=100&administrativeunit=' + c + '&offset=';
+    const j0 = await jget(base + 0); out.push(...(j0.features || [])); cb(out.length);
+    const tot = Math.min(j0.numberMatched || 0, 6000), pags = [];
+    for (let off = 100; off < tot; off += 100) pags.push(off);
+    for (let i = 0; i < pags.length; i += 6) { const R = await Promise.all(pags.slice(i, i + 6).map(o => jget(base + o))); R.forEach(j => out.push(...(j.features || []))); cb(out.length); }
   }
   return out;
 }
