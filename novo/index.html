@@ -268,12 +268,15 @@ function imprimir(){
   aviso("A preparar a folha…");
   var P=$("#painel"); P.style.visibility="hidden";
   enquadrar(predios,function(){
-    var img=map.getCanvas().toDataURL("image/jpeg",.9), esc=document.querySelector(".maplibregl-ctrl-scale");
+    var cv=map.getCanvas(), k=Math.min(1,1600/cv.width), oc=document.createElement("canvas"); oc.width=Math.round(cv.width*k); oc.height=Math.round(cv.height*k);
+    oc.getContext("2d").drawImage(cv,0,0,oc.width,oc.height); var img=oc.toDataURL("image/jpeg",.88);
+    var b=map.getBounds(), lat=map.getCenter().lat, larg=dist([b.getWest(),lat],[b.getEast(),lat]);
+    var esc={textContent:(larg>=1000?(larg/1000).toLocaleString("pt-PT",{maximumFractionDigits:1})+" km":Math.round(larg)+" m")+" de largura do mapa"};
     var c=P.cloneNode(true); c.removeAttribute("id"); c.className="painel-copia"; c.querySelectorAll("[id]").forEach(function(e){e.removeAttribute("id")});
     var p=predios[predios.length-1].properties, hoje=new Date();
     $("#folha").innerHTML='<h1>'+(predios.length>1?predios.length+" prédios":"Prédio "+p.label)+'</h1>'+
       '<p class="org">'+$("#marca-nome").textContent+' · IPR Atlas · '+hoje.toLocaleDateString("pt-PT")+'</p>'+
-      '<img alt="Mapa do prédio" src="'+img+'"><p class="esc">Escala gráfica: '+(esc?esc.textContent:"")+' · Fundo: Ortofotos 2025, DGT</p>'+c.innerHTML+
+      '<img alt="Mapa do prédio" src="'+img+'"><p class="esc">'+esc.textContent+' · Norte para cima · Fundo: Ortofotos 2025, DGT</p>'+c.innerHTML+
       '<p class="rodape">'+location.href+'<br>Desenvolvido pelo IPR · Instituto de Planeamento Regenerativo · regenerativo.pt</p>';
     P.style.visibility="";
     setTimeout(function(){window.print()},300);
