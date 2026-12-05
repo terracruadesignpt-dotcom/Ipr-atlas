@@ -152,9 +152,9 @@ map.on("click",function(e){
 var predios=[];
 function areaTxt(m2){return m2>=10000?(m2/10000).toLocaleString("pt-PT",{maximumFractionDigits:2})+" ha":Math.round(m2).toLocaleString("pt-PT")+" m²";}
 function cadastro(ll,juntar){
-  var d=.00005, bb=[ll.lng-d,ll.lat-d,ll.lng+d,ll.lat+d].join(",");
-  fetch("https://ogcapi.dgterritorio.gov.pt/collections/cadastro/items?f=json&limit=5&bbox="+bb).then(function(r){return r.json()}).then(function(j){
-    var f=(j.features||[])[0];
+  var d=.0006, bb=[ll.lng-d,ll.lat-d,ll.lng+d,ll.lat+d].join(",");
+  fetch("https://ogcapi.dgterritorio.gov.pt/collections/cadastro/items?f=json&limit=50&bbox="+bb).then(function(r){return r.json()}).then(function(j){
+    var f=(j.features||[]).filter(function(x){return dentro([ll.lng,ll.lat],x.geometry)})[0];
     if(!f){aviso("Aqui não há cadastro geométrico da DGT. (A BUPi entra no passo seguinte.)");return;}
     var ja=predios.findIndex(function(p){return p.id===f.id});
     if(ja>=0){predios.splice(ja,1);} else { if(!juntar && predios.length && !contiguo(f)) predios=[]; predios.push(f); }
@@ -162,6 +162,10 @@ function cadastro(ll,juntar){
     mostrarPredios();
     freguesia(f.properties.administrativeunit);
   }).catch(function(){aviso("O serviço do cadastro da DGT não respondeu. Tente de novo.");});
+}
+function dentro(pt,g){ // ponto no polígono (Polygon ou MultiPolygon, com buracos)
+  var P=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];
+  return P.some(function(rings){var c=false;rings.forEach(function(r){for(var i=0,k=r.length-1;i<r.length;k=i++){var a=r[i],b=r[k];if((a[1]>pt[1])!==(b[1]>pt[1])&&pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}});return c;});
 }
 function contiguo(f){ // junta se tocar no último escolhido (aproximação pela caixa)
   var b=caixa(f), u=caixa(predios[predios.length-1]), m=.00002;
@@ -172,7 +176,7 @@ var fregCache={};
 function freguesia(cod){
   if(!cod) return;
   if(fregCache[cod]){var el=$("#p-freg");if(el)el.textContent=fregCache[cod];return;}
-  fetch("https://ogcapi.dgterritorio.gov.pt/collections/cont_freguesias/items?f=json&limit=1&dtmnfr="+cod).then(function(r){return r.json()}).then(function(j){
+  fetch("https://ogcapi.dgterritorio.gov.pt/collections/freguesias/items?f=json&limit=1&dtmnfr="+cod).then(function(r){return r.json()}).then(function(j){
     var p=((j.features||[])[0]||{}).properties||{}; var n=(p.freguesia||p.Freguesia||cod)+(p.municipio?", "+p.municipio:"");
     fregCache[cod]=n; var el=$("#p-freg"); if(el) el.textContent=n;
   }).catch(function(){});
