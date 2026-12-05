@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPR Atlas · esqueleto</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css">
+<style>
+:root{--esc:#14200F;--verde:#94BE39;--papel:#F4F2EB;--musgo:#404632;--oliva:#64703F;--salva:#A9B88A;--nevoa:#C9CFBC}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--esc);color:var(--papel);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#mapa{position:absolute;inset:0}
+.barra{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:10px;z-index:5;pointer-events:none}
+.barra>*{pointer-events:auto}
+.marca{background:rgba(20,32,15,.92);border:1px solid var(--musgo);border-radius:10px;padding:6px 12px;min-width:150px;display:flex;flex-direction:column;justify-content:center;height:52px}
+.marca b{font-size:18px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+.marca small{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--salva)}
+.pesq{flex:1;max-width:460px;display:flex;background:rgba(20,32,15,.92);border:1px solid var(--musgo);border-radius:10px;height:52px;align-items:center;padding:0 6px 0 12px}
+.pesq input{flex:1;background:none;border:0;color:var(--papel);font:inherit;outline:none;min-width:0}
+.pesq button,.ferr button,.fundos button{background:none;border:1px solid transparent;color:var(--papel);font:inherit;border-radius:8px;cursor:pointer}
+.pesq button{background:var(--verde);color:var(--esc);font-weight:600;padding:6px 12px}
+.ferr{display:flex;gap:4px;background:rgba(20,32,15,.92);border:1px solid var(--musgo);border-radius:10px;padding:5px;height:52px}
+.ferr button{width:40px;height:40px;display:grid;place-items:center}
+.ferr button[aria-pressed=true]{background:var(--verde);color:var(--esc)}
+.ferr svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lista{position:absolute;top:66px;left:auto;z-index:6;background:var(--esc);border:1px solid var(--musgo);border-radius:10px;max-width:460px;width:calc(100% - 20px);display:none}
+.lista button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--papel);font:inherit;padding:8px 12px;cursor:pointer}
+.lista button:hover{background:var(--musgo)}
+.fundos{position:absolute;left:10px;bottom:28px;z-index:5;display:flex;gap:4px;background:rgba(20,32,15,.92);border:1px solid var(--musgo);border-radius:10px;padding:5px;flex-wrap:wrap}
+.fundos button{padding:6px 10px;font-size:13px}
+.fundos button[aria-pressed=true]{background:var(--verde);color:var(--esc);font-weight:600}
+.painel{position:absolute;top:72px;right:10px;width:330px;max-width:calc(100% - 20px);max-height:calc(100% - 120px);overflow:auto;z-index:5;background:rgba(20,32,15,.95);border:1px solid var(--musgo);border-radius:12px;padding:14px 16px;display:none}
+.painel h2{margin:0 0 6px;font-size:17px}
+.painel dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}
+.painel dt{color:var(--salva)}
+.painel dd{margin:0}
+.painel .fechar{float:right;background:none;border:0;color:var(--salva);font-size:20px;cursor:pointer}
+.painel .nota{color:var(--nevoa);font-size:13px;margin-top:10px}
+.aviso{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;background:var(--esc);border:1px solid var(--verde);border-radius:10px;padding:8px 14px;font-size:14px;display:none}
+.medida{position:absolute;right:10px;bottom:28px;z-index:5;font:12px ui-monospace,Menlo,monospace;color:var(--salva);background:rgba(20,32,15,.8);padding:4px 8px;border-radius:6px}
+@media (max-width:700px){.marca{min-width:0}.marca b{font-size:15px;max-width:30vw}.pesq{height:46px}.ferr{position:absolute;top:62px;left:0;height:auto}.painel{top:auto;bottom:70px;right:10px;left:10px;width:auto;max-height:45%}.fundos{bottom:24px}}
+</style>
+</head>
+<body>
+<div id="mapa" aria-label="Mapa"></div>
+
+<div class="barra">
+  <div class="marca" id="marca"><b id="marca-nome">IPR Atlas</b><small id="marca-sub">Instituto de Planeamento Regenerativo</small></div>
+  <form class="pesq" id="pesq" role="search">
+    <input id="q" type="search" placeholder="Lugar, freguesia ou coordenadas" aria-label="Procurar" autocomplete="off">
+    <button type="submit">Ir</button>
+  </form>
+  <div class="ferr" role="toolbar" aria-label="Ferramentas do clique">
+    <button data-f="mao" aria-pressed="true" title="Mão: andar pelo mapa"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-7a1.5 1.5 0 0 1 3 0V12"/><path d="M14 6.5a1.5 1.5 0 0 1 3 0V12"/><path d="M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.9-2.6L4.4 14a1.6 1.6 0 0 1 2.5-2L8 13"/></svg></button>
+    <button data-f="cadastro" aria-pressed="false" title="Cadastro: um toque, um prédio"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 12h9v7"/><circle cx="13" cy="12" r="1.8" fill="currentColor"/></svg></button>
+    <button data-f="medir" aria-pressed="false" title="Medir distância"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg></button>
+  </div>
+</div>
+<div class="lista" id="lista" role="listbox"></div>
+
+<div class="fundos" role="group" aria-label="Fundo">
+  <button data-fundo="o25" aria-pressed="true">Ortofoto 2025</button>
+  <button data-fundo="o23" aria-pressed="false">Ortofoto 2023</button>
+  <button data-fundo="mapa" aria-pressed="false">Mapa</button>
+  <button data-fundo="relevo" aria-pressed="false">Relevo</button>
+</div>
+
+<section class="painel" id="painel" aria-live="polite"></section>
+<div class="aviso" id="aviso"></div>
+<div class="medida" id="medida">a abrir…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script>
+(function(){
+"use strict";
+var T0=performance.now();
+var $=function(s){return document.querySelector(s)};
+// Organização: ?org=Nome. No Atlas a sério vem da Conta IPR.
+var org=new URLSearchParams(location.search).get("org");
+if(org){$("#marca-nome").textContent=org;$("#marca-sub").textContent="IPR Atlas";document.title=org+" · IPR Atlas";}
+
+var WMS=function(base,layer,fmt){return base+"?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS="+layer+"&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT="+(fmt||"image/jpeg");};
+var FUNDOS={
+  o25:{tiles:[WMS("https://cartografia.dgterritorio.gov.pt/wms/ortos2025","Ortos2025-RGB")],attr:"Ortofotos 2025 · DGT, CC BY 4.0"},
+  o23:{tiles:[WMS("https://ortos.dgterritorio.gov.pt/wms/ortosat2023","ortoSat2023-CorVerdadeira")],attr:"OrtoSat 2023 · DGT, CC BY 4.0"}
+};
+var PT=[[-9.6,36.9],[-6.1,42.2]];
+
+var map=new maplibre.Map({
+  container:"mapa",
+  style:{version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    sources:{
+      o25:{type:"raster",tiles:FUNDOS.o25.tiles,tileSize:512,attribution:FUNDOS.o25.attr,bounds:[-9.6,36.9,-6.1,42.2]},
+      o23:{type:"raster",tiles:FUNDOS.o23.tiles,tileSize:512,attribution:FUNDOS.o23.attr,bounds:[-9.6,36.9,-6.1,42.2]},
+      dem:{type:"raster-dem",tiles:["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"],tileSize:512,encoding:"terrarium",maxzoom:17,attribution:"Relevo · Mapterhorn, LiDAR DGT"},
+      sel:{type:"geojson",data:{type:"FeatureCollection",features:[]}},
+      med:{type:"geojson",data:{type:"FeatureCollection",features:[]}}
+    },
+    layers:[
+      {id:"fundo",type:"background",paint:{"background-color":"#14200F"}},
+      {id:"o25",type:"raster",source:"o25"},
+      {id:"o23",type:"raster",source:"o23",layout:{visibility:"none"}},
+      {id:"relevo",type:"hillshade",source:"dem",layout:{visibility:"none"},paint:{"hillshade-shadow-color":"#14200F","hillshade-highlight-color":"#F4F2EB","hillshade-accent-color":"#404632"}},
+      {id:"sel-f",type:"fill",source:"sel",paint:{"fill-color":"#94BE39","fill-opacity":.22}},
+      {id:"sel-l",type:"line",source:"sel",paint:{"line-color":"#94BE39","line-width":2.5}},
+      {id:"med-l",type:"line",source:"med",paint:{"line-color":"#F4F2EB","line-width":2,"line-dasharray":[2,1]}},
+      {id:"med-p",type:"circle",source:"med",filter:["==","$type","Point"],paint:{"circle-radius":4,"circle-color":"#94BE39"}}
+    ]},
+  bounds:PT, fitBoundsOptions:{padding:40}, attributionControl:{compact:true}, maxPitch:0
+});
+map.addControl(new maplibre.NavigationControl({showCompass:false}),"bottom-right");
+map.addControl(new maplibre.GeolocateControl({positionOptions:{enableHighAccuracy:true}}),"bottom-right");
+map.addControl(new maplibre.ScaleControl({unit:"metric"}),"bottom-left");
+map.once("idle",function(){$("#medida").textContent="mapa pronto em "+((performance.now()-T0)/1000).toFixed(1)+" s";});
+
+// ---------- fundos ----------
+var mapaVect=null;
+function fundo(k){
+  document.querySelectorAll("[data-fundo]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.fundo===k))});
+  ["o25","o23","relevo"].forEach(function(id){map.setLayoutProperty(id,"visibility",id===k?"visible":"none")});
+  if(k==="mapa"){
+    if(!mapaVect){ // carrega o estilo do OpenFreeMap só quando é pedido
+      fetch("https://tiles.openfreemap.org/styles/liberty").then(function(r){return r.json()}).then(function(s){
+        mapaVect=s; map.addSource("omt",s.sources.openmaptiles);
+        s.layers.forEach(function(l){ if(l.type==="background")return; l=JSON.parse(JSON.stringify(l)); l.id="omt-"+l.id; l.metadata={omt:1}; map.addLayer(l,"sel-f"); });
+      });
+    } else map.getStyle().layers.forEach(function(l){ if(l.metadata&&l.metadata.omt) map.setLayoutProperty(l.id,"visibility","visible"); });
+  } else if(mapaVect){
+    map.getStyle().layers.forEach(function(l){ if(l.metadata&&l.metadata.omt) map.setLayoutProperty(l.id,"visibility","none"); });
+  }
+}
+document.querySelectorAll("[data-fundo]").forEach(function(b){b.onclick=function(){fundo(b.dataset.fundo)}});
+
+// ---------- ferramentas do clique: um dono de cada vez ----------
+var ferr="mao";
+document.querySelectorAll("[data-f]").forEach(function(b){b.onclick=function(){
+  ferr=b.dataset.f;
+  document.querySelectorAll("[data-f]").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});
+  map.getCanvas().style.cursor=ferr==="mao"?"":"crosshair";
+  if(ferr!=="medir") limparMedida();
+  if(ferr==="cadastro") aviso("Toque num prédio. Toques seguidos juntam prédios.");
+  if(ferr==="medir") aviso("Toque para marcar pontos. Duplo toque termina.");
+}});
+function aviso(t){var a=$("#aviso");a.textContent=t;a.style.display="block";clearTimeout(aviso.t);aviso.t=setTimeout(function(){a.style.display="none"},3500);}
+
+map.on("click",function(e){
+  if(ferr==="cadastro") cadastro(e.lngLat, e.originalEvent.shiftKey);
+  else if(ferr==="medir") medirPonto(e.lngLat);
+});
+
+// ---------- Cadastro (OGC API da DGT; fora do cadastro geométrico, diz-se numa linha) ----------
+var predios=[];
+function areaTxt(m2){return m2>=10000?(m2/10000).toLocaleString("pt-PT",{maximumFractionDigits:2})+" ha":Math.round(m2).toLocaleString("pt-PT")+" m²";}
+function cadastro(ll,juntar){
+  var d=.00005, bb=[ll.lng-d,ll.lat-d,ll.lng+d,ll.lat+d].join(",");
+  fetch("https://ogcapi.dgterritorio.gov.pt/collections/cadastro/items?f=json&limit=5&bbox="+bb).then(function(r){return r.json()}).then(function(j){
+    var f=(j.features||[])[0];
+    if(!f){aviso("Aqui não há cadastro geométrico da DGT. (A BUPi entra no passo seguinte.)");return;}
+    var ja=predios.findIndex(function(p){return p.id===f.id});
+    if(ja>=0){predios.splice(ja,1);} else { if(!juntar && predios.length && !contiguo(f)) predios=[]; predios.push(f); }
+    map.getSource("sel").setData({type:"FeatureCollection",features:predios});
+    mostrarPredios();
+    freguesia(f.properties.administrativeunit);
+  }).catch(function(){aviso("O serviço do cadastro da DGT não respondeu. Tente de novo.");});
+}
+function contiguo(f){ // junta se tocar no último escolhido (aproximação pela caixa)
+  var b=caixa(f), u=caixa(predios[predios.length-1]), m=.00002;
+  return !(b[0]>u[2]+m||b[2]<u[0]-m||b[1]>u[3]+m||b[3]<u[1]-m);
+}
+function caixa(f){var x=[180,90,-180,-90];JSON.stringify(f.geometry.coordinates).replace(/-?\d+\.\d+,-?\d+\.\d+/g,function(p){var c=p.split(",").map(Number);x[0]=Math.min(x[0],c[0]);x[1]=Math.min(x[1],c[1]);x[2]=Math.max(x[2],c[0]);x[3]=Math.max(x[3],c[1]);return p});return x;}
+var fregCache={};
+function freguesia(cod){
+  if(!cod) return;
+  if(fregCache[cod]){var el=$("#p-freg");if(el)el.textContent=fregCache[cod];return;}
+  fetch("https://ogcapi.dgterritorio.gov.pt/collections/cont_freguesias/items?f=json&limit=1&dtmnfr="+cod).then(function(r){return r.json()}).then(function(j){
+    var p=((j.features||[])[0]||{}).properties||{}; var n=(p.freguesia||p.Freguesia||cod)+(p.municipio?", "+p.municipio:"");
+    fregCache[cod]=n; var el=$("#p-freg"); if(el) el.textContent=n;
+  }).catch(function(){});
+}
+function mostrarPredios(){
+  var P=$("#painel");
+  if(!predios.length){P.style.display="none";return;}
+  var tot=predios.reduce(function(a,f){return a+(f.properties.areavalue||0)},0), p=predios[predios.length-1].properties;
+  P.innerHTML='<button class="fechar" aria-label="Fechar" id="p-x">×</button>'+
+    '<h2>'+(predios.length>1?predios.length+" prédios":"Prédio "+p.label)+'</h2>'+
+    '<dl><dt>Área</dt><dd>'+areaTxt(tot)+'</dd>'+
+    (predios.length>1?'<dt>Prédios</dt><dd>'+predios.map(function(f){return f.properties.label}).join("<br>")+'</dd>':'<dt>Ref.ª cadastral</dt><dd>'+p.nationalcadastralreference+'</dd>')+
+    '<dt>Freguesia</dt><dd id="p-freg">'+(fregCache[p.administrativeunit]||p.administrativeunit)+'</dd></dl>'+
+    '<p class="nota">Cadastro predial da DGT (CC BY 4.0). Não substitui a certidão matricial nem o registo predial. A ficha do terreno entra no passo 3.</p>';
+  P.style.display="block";
+  $("#p-x").onclick=function(){predios=[];map.getSource("sel").setData({type:"FeatureCollection",features:[]});P.style.display="none";};
+}
+
+// ---------- Medir ----------
+var pts=[];
+function dist(a,b){var R=6371008.8,r=Math.PI/180,dl=(b[1]-a[1])*r,dg=(b[0]-a[0])*r,x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+function medirPonto(ll){
+  pts.push([ll.lng,ll.lat]);
+  var feats=pts.map(function(c){return{type:"Feature",geometry:{type:"Point",coordinates:c}}});
+  if(pts.length>1) feats.push({type:"Feature",geometry:{type:"LineString",coordinates:pts}});
+  map.getSource("med").setData({type:"FeatureCollection",features:feats});
+  var L=0; for(var i=1;i<pts.length;i++) L+=dist(pts[i-1],pts[i]);
+  if(pts.length>1) aviso("Distância: "+(L>=1000?(L/1000).toLocaleString("pt-PT",{maximumFractionDigits:2})+" km":Math.round(L)+" m"));
+}
+function limparMedida(){pts=[];if(map.getSource("med"))map.getSource("med").setData({type:"FeatureCollection",features:[]});}
+map.on("dblclick",function(e){if(ferr==="medir"){e.preventDefault();pts=[];}});
+
+// ---------- Pesquisa: coordenadas ou lugar (Nominatim, só Portugal) ----------
+var L=$("#lista");
+$("#pesq").onsubmit=function(ev){
+  ev.preventDefault(); var q=$("#q").value.trim(); if(!q) return;
+  var m=q.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)\s*$/);
+  if(m){var a=parseFloat(m[1].replace(",",".")),b=parseFloat(m[2].replace(",","."));var lat=Math.abs(a)<=90&&a>30?a:b,lng=lat===a?b:a;map.flyTo({center:[lng,lat],zoom:16});return;}
+  fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=pt&limit=6&accept-language=pt&q="+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(r){
+    L.innerHTML=""; if(!r.length){L.innerHTML='<button disabled>Nada encontrado.</button>';}
+    r.forEach(function(x){var b=document.createElement("button");b.textContent=x.display_name;b.onclick=function(){L.style.display="none";var bb=x.boundingbox.map(Number);map.fitBounds([[bb[2],bb[0]],[bb[3],bb[1]]],{padding:60,maxZoom:17});};L.appendChild(b);});
+    var r0=$("#pesq").getBoundingClientRect(); L.style.left=r0.left+"px"; L.style.display="block";
+  });
+};
+document.addEventListener("click",function(e){if(!L.contains(e.target)&&!$("#pesq").contains(e.target))L.style.display="none";});
+})();
+</script>
+</body>
+</html>
