@@ -242,7 +242,7 @@ function ficha(fs){
     if(id!==fichaN)return; var F=j.features||[], c4={}, c1={}, n=0;
     A.pts.forEach(function(p){for(var i=0;i<F.length;i++){if(dentro(p,F[i].geometry)){var pr=F[i].properties,k=String(pr.cos23_n4_c);c4[pr.cos23_n4_l]=(c4[pr.cos23_n4_l]||0)+1;c1[k[0]]=(c1[k[0]]||0)+1;n++;return;}}});
     if(!n){$("#p-cos").textContent="Sem dados da COS2023 aqui.";return;}
-    var l4=Object.keys(c4).sort(function(a,b){return c4[b]-c4[a]}).slice(0,6).map(function(k){var cod=Object.keys(COS1).filter(function(d){return F.some(function(f){return f.properties.cos23_n4_l===k&&String(f.properties.cos23_n4_c)[0]===d})})[0];return [k,Math.round(100*c4[k]/n),(COS1[cod]||["","#888"])[1]]});
+    var l4=Object.keys(c4).sort(function(a,b){return c4[b]-c4[a]}).filter(function(k){return c4[k]/n>=.01}).slice(0,6).map(function(k){var cod=Object.keys(COS1).filter(function(d){return F.some(function(f){return f.properties.cos23_n4_l===k&&String(f.properties.cos23_n4_c)[0]===d})})[0];return [k,Math.round(100*c4[k]/n),(COS1[cod]||["","#888"])[1]]});
     var el=$("#p-cos"); el.className=""; el.innerHTML=barras(l4);
   }).catch(function(){var el=$("#p-cos");if(el)el.textContent="O serviço da COS não respondeu.";});
   // relevo
@@ -270,8 +270,8 @@ function relevo(A){
     A.pts.forEach(function(p){
       var px=Math.floor(gx(p[0])*S),py=Math.floor(gy(p[1])*S),e=alt(px,py); if(e===null)return;
       R.min=Math.min(R.min,e);R.max=Math.max(R.max,e);
-      var m=40075016.686*Math.cos(p[1]*Math.PI/180)/(2**z*S), v=[];
-      for(var j=-1;j<=1;j++)for(var i=-1;i<=1;i++){var q=alt(px+i,py+j);v.push(q===null?e:q);}
+      var K=Math.max(1,Math.round(10/(40075016.686*Math.cos(p[1]*Math.PI/180)/(2**z*S)))), m=K*40075016.686*Math.cos(p[1]*Math.PI/180)/(2**z*S), v=[]; // passo de cerca de 10 m: tira o ruído do LiDAR
+      for(var j=-1;j<=1;j++)for(var i=-1;i<=1;i++){var q=alt(px+i*K,py+j*K);v.push(q===null?e:q);}
       var dzdx=((v[2]+2*v[5]+v[8])-(v[0]+2*v[3]+v[6]))/(8*m), dzdy=((v[6]+2*v[7]+v[8])-(v[0]+2*v[1]+v[2]))/(8*m);
       var s=Math.sqrt(dzdx*dzdx+dzdy*dzdy); R.d.push(100*s);
       R.a.push(s<0.02?null:(Math.atan2(-dzdx,dzdy)*180/Math.PI+360)%360);
