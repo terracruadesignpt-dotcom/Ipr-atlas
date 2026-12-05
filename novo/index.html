@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;background:var(--esc);color:var(--papel);font:15p
 #mapa{position:absolute;inset:0}
 .barra{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:10px;z-index:5;pointer-events:none}
 .barra>*{pointer-events:auto}
-.marca{background:rgba(20,32,15,.92);border:1px solid var(--musgo);border-radius:10px;padding:6px 12px;min-width:150px;display:flex;flex-direction:column;justify-content:center;height:52px}
+.marca{background:rgba(20,32,15,.92);border:1px solid var(--musgo);border-radius:10px;padding:6px 12px;min-width:150px;display:flex;flex-direction:column;justify-content:center;min-height:52px}
 .marca b{font-size:18px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
 .marca small{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--salva)}
 .pesq{flex:1;max-width:460px;display:flex;background:rgba(20,32,15,.92);border:1px solid var(--musgo);border-radius:10px;height:52px;align-items:center;padding:0 6px 0 12px}
@@ -466,7 +466,7 @@ function condicionantes(fs,id){
 function srup(A,id){
   var Q=["q-ren","q-ran","q-pir"]; Q.forEach(function(l){map.setLayoutProperty(l,"visibility","visible")});
   if(predios.length) enquadrar(predios);
-  setTimeout(function(){map.once("idle",function(){
+  quandoPronto(function(){
     if(id!==fichaN)return; var n=0,ren=0,ran=0,pir={}, W=map.getCanvas().clientWidth,H=map.getCanvas().clientHeight;
     A.pts.forEach(function(p){var s=map.project(p); if(s.x<0||s.y<0||s.x>W||s.y>H)return; n++;
       var f=map.queryRenderedFeatures(s,{layers:Q}), L=f.map(function(x){return x.layer.id});
@@ -480,8 +480,10 @@ function srup(A,id){
     el.innerHTML='<dl><dt>REN</dt><dd>'+(ren?pc(ren)+" do prédio":"não")+'</dd><dt>RAN</dt><dd>'+(ran?pc(ran)+" do prédio":"não")+'</dd></dl>'+
       (tp?'<p class="nota" style="margin:8px 0 4px">Perigosidade de incêndio rural</p>'+barras(ord.filter(function(k){return pir[k]}).map(function(k){return [k,Math.round(100*pir[k]/tp),cor[k]]})):'')+
       '<p class="nota">Indicação a partir das servidões publicadas; não substitui a planta de condicionantes do PDM nem a consulta à câmara.</p>';
-  })},50);
+  });
 }
+// Espera que os mosaicos à vista estejam carregados (no máximo 10 s); termina sempre, não fica a vigiar.
+function quandoPronto(cb){var t0=Date.now();map.triggerRepaint();(function v(){if((Date.now()-t0>600&&map.loaded()&&map.areTilesLoaded())||Date.now()-t0>10000)cb();else setTimeout(v,200);})();}
 
 var telhas={};
 function telha(z,x,y){var k=z+"/"+x+"/"+y; if(!telhas[k]) telhas[k]=fetch("https://tiles.mapterhorn.com/"+k+".webp").then(function(r){if(!r.ok)throw r.status;return r.blob()}).then(createImageBitmap).then(function(b){var c=new OffscreenCanvas(b.width,b.height),g=c.getContext("2d");g.drawImage(b,0,0);return {w:b.width,d:g.getImageData(0,0,b.width,b.height).data};}); return telhas[k];}
