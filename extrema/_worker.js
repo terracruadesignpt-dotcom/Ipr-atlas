@@ -36,7 +36,10 @@ export default {
       if (u.pathname.startsWith('/api/')) return Response.json({ erro: 'sem sessão' }, { status: 401 });
       return new Response(paginaEntrada(false), { headers: H });
     }
-    if (u.pathname === '/api/anuncio') return lerAnuncio(u.searchParams.get('url') || '');
+    if (u.pathname === '/api/anuncio') {
+      try { return await lerAnuncio(u.searchParams.get('url') || ''); }
+      catch (e) { return Response.json({ erro: 'Não foi possível ler este anúncio (' + (e && e.message || 'erro') + ').' }, { status: 500 }); }
+    }
     return new Response(APP, { headers: H });
   }
 };
@@ -79,8 +82,9 @@ async function lerAnuncio(url) {
   let html;
   try {
     const r = await fetch(alvo.toString(), { headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'accept-language': 'pt-PT,pt;q=0.9' }, redirect: 'follow' });
-    if (!r.ok) return Response.json({ erro: `A página do anúncio respondeu com o código ${r.status}.` }, { status: 502 });
-    html = (await r.text()).slice(0, 1500000);
+    if (r.status === 403 || r.status === 429) return Response.json({ erro: 'Este portal não deixa ler o anúncio automaticamente. Experimente o link do mesmo imóvel no site da agência.' }, { status: 422 });
+    if (!r.ok) return Response.json({ erro: `A página do anúncio respondeu com o código ${r.status}.` }, { status: 422 });
+    html = (await r.text()).slice(0, 700000);
   } catch (e) { return Response.json({ erro: 'Não foi possível abrir o anúncio.' }, { status: 502 }); }
 
   // 1.º os dados estruturados (schema.org RealEstateListing, usados pela eGO e por muitos portais)
@@ -92,12 +96,37 @@ async function lerAnuncio(url) {
       ld = lista.find(x => /RealEstateListing|Product|Offer|House|Residence|Place/i.test(String(x['@type']))) || ld;
     } catch {}
   }
+  // 2.º Next.js (Imovirtual e outros portais OLX): dados do anúncio em __NEXT_DATA__
+  const nd = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!ld && nd) {
+    try {
+      const ad = JSON.parse(nd[1]).props?.pageProps?.ad;
+      if (ad) {
+        const a = ad.location?.address || {};
+        const nm = x => (x && (x.name || x.code)) || '';
+        const areaM2 = +(ad.target?.Area || ad.target?.Terrain_area || 0);
+        ld = {
+          name: ad.title, description: ad.description || '',
+          offers: { price: ad.target?.Price || ad.price?.value || null },
+          _local: [nm(a.municipality) || nm(a.county), nm(a.city) || nm(a.subdistrict)],
+          _ha: areaM2 >= 1000 ? Math.round(areaM2 / 100) / 100 : null,
+          _ref: ad.referenceId || ''
+        };
+        if (!ld._local[0]) {
+          const tt = (html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '';
+          const m = tt.match(/-\s*([^,-]+),\s*([^,-]+),\s*([^,-]+)\s*-\s*\d+/);
+          if (m) ld._local = [m[2].trim(), m[1].trim()];
+        }
+      }
+    } catch {}
+  }
   const titulo = (ld && ld.name) || meta(html, 'og:title') || limpar((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '');
-  const texto = limpar(html);
+  let _t = null;
+  const T = () => (_t ??= limpar(html.slice(0, 350000)));
   let desc = ld && ld.description ? limpar(ld.description) : '';
   if (desc.length < 120) {
-    const i = texto.search(/Descrição do Imóvel|Descrição|Description/i);
-    if (i >= 0) desc = texto.slice(i, i + 4000).replace(/^(Descrição do Imóvel|Descrição|Description)\s*/i, '');
+    const i = T().search(/Descrição do Imóvel|Descrição|Description/i);
+    if (i >= 0) desc = T().slice(i, i + 4000).replace(/^(Descrição do Imóvel|Descrição|Description)\s*/i, '');
   }
   if (desc.length < 120) desc = meta(html, 'og:description') || meta(html, 'description') || desc;
   const tudo = (titulo + '\n' + desc).slice(0, 8000);
@@ -106,10 +135,11 @@ async function lerAnuncio(url) {
   let concelho = '', freguesia = '';
   const kw = meta(html, 'keywords').split(',').map(s => s.trim()).filter(Boolean);
   if (kw.length >= 4 && !/http/.test(kw.join(''))) { concelho = kw[2]; freguesia = kw.slice(3).join(', '); }
+  if (!concelho && ld && ld._local && ld._local[0]) { concelho = ld._local[0]; freguesia = ld._local[1] || ''; }
   const ad = ld && (ld.address || (ld.about && ld.about.address) || (ld.itemOffered && ld.itemOffered.address));
   if (!concelho && ad) { concelho = ad.addressLocality || ad.addressRegion || ''; freguesia = ad.streetAddress || ''; }
   if (!concelho) {
-    const g = texto.match(/\n\s*([A-ZÀ-Ý][\wÀ-ÿ' .-]{2,40}?)\s*>\s*([A-ZÀ-Ý][^\n>]{2,90})\n/);
+    const g = T().match(/\n\s*([A-ZÀ-Ý][\wÀ-ÿ' .-]{2,40}?)\s*>\s*([A-ZÀ-Ý][^\n>]{2,90})\n/);
     if (g) { concelho = g[1].trim(); freguesia = g[2].trim(); }
   }
   // área
@@ -120,11 +150,12 @@ async function lerAnuncio(url) {
     const m2 = tudo.match(/(\d{1,3}(?:[.\s]\d{3})+|\d{4,8})\s*m(?:2|²)/i);
     if (m2) { const n = num(m2[1]); if (n >= 1000) ha = Math.round(n / 100) / 100; }
   }
+  if (!ha && ld && ld._ha) ha = ld._ha;
   if (ha && ha > 20000) ha = null;
   const of = ld && (Array.isArray(ld.offers) ? ld.offers[0] : ld.offers);
   let preco = of && of.price ? +of.price : null;
-  if (!preco) { const p = texto.match(/(\d{1,3}(?:[ .]\d{3})+)\s*€/); preco = p ? num(p[1]) : null; }
-  const ref = (tudo.match(/(?:N\/\s*)?Ref(?:erência|rª|ª|\.)?\s*\.?\s*:?\s*([A-Z0-9][\w-]{1,20})/i) || [])[1] || '';
+  if (!preco) { const p = T().match(/(\d{1,3}(?:[ .]\d{3})+)\s*€/); preco = p ? num(p[1]) : null; }
+  const ref = (ld && ld._ref) || (tudo.match(/(?:N\/\s*)?Ref(?:erência|rª|ª|\.)?\s*\.?\s*:?\s*([A-Z0-9][\w-]{1,20})/i) || [])[1] || '';
   const artigos = (tudo.match(/(\d+)\s*(?:artigos|prédios|parcelas)/i) || [])[1] || '';
   const baixo = tudo.toLowerCase();
   const pistas = PISTAS.filter(([re]) => new RegExp(re, 'i').test(baixo)).map(x => x[1]);
