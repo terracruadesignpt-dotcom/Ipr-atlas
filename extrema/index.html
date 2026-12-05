@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extrema · do anúncio ao terreno · IPR</title>
+<meta name="description" content="Extrema, do IPR: do anúncio ao terreno. Encontramos os prédios no cadastro, lemos o terreno e fazemos a lista curta de terra rural.">
+<style>
+/* Alentejo branco: cal, barra azul, ocre, terra, montado */
+:root{--cal:#FBFAF6;--tinta:#22251E;--cinza:#5E6155;--azul:#1F5AA6;--ocre:#D9A21B;--terra:#B5653A;--linha:#E4E0D4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--cal);color:var(--tinta);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:clamp(24px,5vw,64px) 20px}
+a{color:var(--azul)}
+.marca{font-size:13px;color:var(--cinza)}
+h1{font-size:clamp(44px,8vw,72px);line-height:1;margin:8px 0 4px;letter-spacing:-.01em}
+h2{font-size:24px;margin:48px 0 14px}
+.sub{font-size:21px;color:var(--azul);margin:0 0 18px;font-weight:600}
+p{max-width:66ch}
+svg.cena{width:100%;height:auto;display:block;margin:8px 0 26px;border-radius:14px}
+.dim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.dim details{background:#fff;border:1px solid var(--linha);border-top:5px solid var(--azul);border-radius:12px;padding:18px 20px}
+.dim details:nth-child(2){border-top-color:var(--ocre)}
+.dim details:nth-child(3){border-top-color:var(--terra)}
+.dim summary{cursor:pointer;list-style:none}
+.dim summary::-webkit-details-marker{display:none}
+.dim b{display:block;font-size:21px}
+.dim .q{display:block;color:var(--cinza);font-size:15px;margin-top:4px}
+.dim .mais{display:block;color:var(--azul);font-size:14px;margin-top:10px}
+.dim details[open] .mais{display:none}
+.dim ul{padding-left:18px;margin:12px 0 0;color:var(--cinza);font-size:15px}
+.dim li{margin:4px 0}
+.funil{display:grid;gap:6px;margin:6px 0 8px;max-width:640px}
+.funil div{border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;gap:12px;font-size:15px;background:#fff;border:1px solid var(--linha)}
+.funil div span:last-child{white-space:nowrap;font-weight:700}
+.funil div:nth-child(2){width:88%}.funil div:nth-child(3){width:74%}
+.funil div.fim{width:60%;background:var(--azul);color:#fff;border-color:var(--azul)}
+.pequeno{color:var(--cinza);font-size:14px}
+.regras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;padding:0;list-style:none}
+.regras li{border-left:3px solid var(--ocre);padding:4px 12px;font-size:15px}
+.botao{display:inline-block;background:var(--azul);color:#fff;font-weight:700;text-decoration:none;border-radius:999px;padding:13px 24px;min-height:44px}
+.botao:hover,.botao:focus-visible{background:var(--tinta);outline:none}
+.prod{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.prod a{background:#fff;border:1px solid var(--linha);border-radius:12px;padding:12px 16px;text-decoration:none;font-size:15px;color:var(--cinza)}
+.prod a b{display:block;color:var(--tinta);font-size:17px}
+.prod a.aqui{border-color:var(--azul)}
+.nota{color:var(--cinza);font-size:14px;border-top:1px solid var(--linha);padding-top:16px;margin-top:44px}
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">IPR · Instituto de Planeamento Regenerativo</div>
+  <h1>Extrema</h1>
+  <p class="sub">Do anúncio ao terreno.</p>
+
+  <svg class="cena" viewBox="0 0 900 320" role="img" aria-label="Paisagem alentejana: um monte caiado com barra azul no alto de uma colina, montado de azinheiras, uma ribeira no vale e a extrema da propriedade a tracejado">
+    <defs>
+      <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF1F8"/><stop offset="1" stop-color="#FBFAF6"/></linearGradient>
+      <linearGradient id="c1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9D9A6"/><stop offset="1" stop-color="#D8C17E"/></linearGradient>
+      <linearGradient id="c2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCC48A"/><stop offset="1" stop-color="#C9A866"/></linearGradient>
+      <g id="az"><ellipse cx="0" cy="5" rx="14" ry="2.4" fill="#000" opacity=".1"/><rect x="-1.6" y="-6" width="3.2" height="10" fill="#4A3A2A"/><ellipse cx="0" cy="-14" rx="17" ry="11" fill="#55603E"/><ellipse cx="-7" cy="-18" rx="9" ry="7" fill="#6B774E"/></g>
+    </defs>
+    <rect width="900" height="320" fill="url(#ceu)"/>
+    <circle cx="760" cy="62" r="26" fill="#F5D985" opacity=".8"/>
+    <path d="M0 170 C140 140 260 150 380 128 S640 120 900 150 V320 H0Z" fill="#E7DDBF"/>
+    <path d="M0 210 C120 178 250 182 360 168 S600 150 720 178 S860 196 900 190 V320 H0Z" fill="url(#c1)"/>
+    <path d="M0 262 C150 236 300 250 450 232 S740 238 900 252 V320 H0Z" fill="url(#c2)"/>
+    <path d="M60 300 C210 276 330 280 440 262 S650 262 760 280" fill="none" stroke="#1F5AA6" stroke-width="3" opacity=".75"/>
+    <path d="M300 172 L520 156 L600 196 L560 258 L330 268 Z" fill="#1F5AA6" fill-opacity=".06" stroke="#1F5AA6" stroke-width="2.2" stroke-dasharray="8 6"/>
+    <g transform="translate(395 162)">
+      <ellipse cx="50" cy="23" rx="70" ry="6" fill="#000" opacity=".08"/>
+      <rect x="0" y="0" width="76" height="22" fill="#FFFFFF" stroke="#D9D3C3"/>
+      <rect x="0" y="18" width="76" height="4" fill="#1F5AA6"/>
+      <path d="M-3 0 L38 -14 L79 0 Z" fill="#B5653A"/>
+      <rect x="62" y="-14" width="7" height="12" fill="#FFFFFF" stroke="#D9D3C3"/>
+      <rect x="12" y="7" width="8" height="11" fill="#1F5AA6"/><rect x="34" y="6" width="9" height="16" fill="#3A2B1E"/><rect x="56" y="7" width="8" height="11" fill="#1F5AA6"/>
+      <rect x="84" y="6" width="34" height="16" fill="#FFFFFF" stroke="#D9D3C3"/><rect x="84" y="18" width="34" height="4" fill="#D9A21B"/><path d="M82 6 L101 -2 L120 6 Z" fill="#B5653A"/>
+    </g>
+    <use href="#az" x="120" y="200"/><use href="#az" x="190" y="214"/><use href="#az" x="250" y="196"/><use href="#az" x="320" y="226"/>
+    <use href="#az" x="560" y="214"/><use href="#az" x="640" y="200"/><use href="#az" x="700" y="226"/><use href="#az" x="790" y="206"/>
+    <use href="#az" x="460" y="244"/><use href="#az" x="380" y="250"/><use href="#az" x="840" y="240"/><use href="#az" x="70" y="246"/>
+    <text x="606" y="190" font-family="system-ui,sans-serif" font-size="13" fill="#1F5AA6">extrema</text>
+  </svg>
+
+  <p>Comprar terra começa num anúncio que não diz onde fica, nem o que a terra pode dar. A Extrema responde às três perguntas de quem compra: onde é, o que vale como terreno e quais merecem visita.</p>
+
+  <h2>Três dimensões</h2>
+  <div class="dim">
+    <details>
+      <summary><b>Encontrar</b><span class="q">Onde fica esta propriedade?</span><span class="mais">Ver mais</span></summary>
+      <ul>
+        <li>Cola o link do anúncio.</li>
+        <li>Lemos o texto, as fotografias e as outras versões do mesmo imóvel.</li>
+        <li>Encontramos os prédios no cadastro e confirmamos pelas fotografias.</li>
+        <li>Recebe o mapa de prova e o grau de certeza: certo, provável ou possível.</li>
+      </ul>
+    </details>
+    <details>
+      <summary><b>Ler</b><span class="q">O que tem e o que pode dar?</span><span class="mais">Ver mais</span></summary>
+      <ul>
+        <li>Base cartográfica do IPR sobre o LiDAR da DGT.</li>
+        <li>Linhas de água, cumeadas, declives e onde cabe uma barragem.</li>
+        <li>Vegetação, ocupação do solo e condicionantes.</li>
+        <li>Uma leitura em linguagem simples, de quem desenha terra há anos.</li>
+      </ul>
+    </details>
+    <details>
+      <summary><b>Escolher</b><span class="q">Quais valem a visita?</span><span class="mais">Ver mais</span></summary>
+      <ul>
+        <li>Diz o que procura: área, região, água, relevo, construções.</li>
+        <li>Varremos as agências e lemos as fichas.</li>
+        <li>Recebe a lista curta com o porquê de cada escolha e os alertas.</li>
+      </ul>
+    </details>
+  </div>
+
+  <h2>Uma lista curta, de ponta a ponta</h2>
+  <p>Exemplo de um pedido: mais de 100 ha, com montes ou ruínas, uma propriedade coesa que vá da cumeada ao vale.</p>
+  <div class="funil">
+    <div><span>Anúncios lidos em três agências</span><span>738</span></div>
+    <div><span>Rurais, rústicos e mistos</span><span>419</span></div>
+    <div><span>Com mais de 100 ha</span><span>43</span></div>
+    <div class="fim"><span>Lista curta</span><span>11</span></div>
+  </div>
+  <p class="pequeno">Varrimento de Dezembro de 2026, sobre anúncios públicos.</p>
+
+  <h2>Regras</h2>
+  <ul class="regras">
+    <li>Procuramos prédios, nunca pessoas.</li>
+    <li>O resultado é só de quem pediu.</li>
+    <li>Dizemos sempre o grau de certeza.</li>
+    <li>Só terra rural: rústicos e mistos.</li>
+  </ul>
+
+  <h2>Pedir</h2>
+  <p>Envie o link do anúncio, ou o que procura.</p>
+  <a class="botao" href="mailto:nuno@regenerativo.pt?subject=Extrema">Pedir à Extrema</a>
+  <p class="pequeno">nuno@regenerativo.pt</p>
+
+  <h2>Do IPR</h2>
+  <div class="prod">
+    <a href="https://atlas.regenerativo.pt"><b>Atlas</b>Ver o terreno</a>
+    <a class="aqui" href="https://extrema.regenerativo.pt" aria-current="page"><b>Extrema</b>Do anúncio ao terreno</a>
+    <a href="https://plan.regenerativo.pt"><b>Plan</b>Desenhar o masterplan</a>
+    <a href="https://cloud.regenerativo.pt"><b>Cloud</b>Levar ao campo</a>
+  </div>
+  <p class="pequeno">Uma só Conta IPR para todos.</p>
+
+  <p class="nota">IPR · Instituto de Planeamento Regenerativo · <a href="https://regenerativo.pt">regenerativo.pt</a> · made in Alto Mira, Portugal</p>
+</main>
+</body>
+</html>
