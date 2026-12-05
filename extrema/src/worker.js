@@ -40,6 +40,18 @@ export default {
       try { return await descobrir(u.searchParams.get('site') || ''); }
       catch (e) { return Response.json({ erro: String(e && e.message || e) }, { status: 500 }); }
     }
+    if (u.pathname === '/api/ensaio-imovirtual') {
+      // Ensaio interno: uma página da listagem de terrenos ≥ 5 ha do Imovirtual, só com o que interessa.
+      try {
+        const p = Math.max(1, Math.min(60, +u.searchParams.get('p') || 1));
+        const r = await fetch('https://www.imovirtual.com/pt/resultados/comprar/terreno/todo-o-pais?limit=72&areaMin=50000&page=' + p, { headers: UA });
+        const t = await r.text();
+        const m = t.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+        if (!m) return Response.json({ erro: 'sem dados', st: r.status }, { status: 502 });
+        const sa = JSON.parse(m[1]).props.pageProps.data.searchAds;
+        return Response.json({ total: sa.pagination.totalPages, itens: sa.items.filter(x => x.agency).map(x => ({ ag: x.agency.name, agid: x.agency.id, slug: x.slug, ha: (x.areaInSquareMeters || 0) / 1e4 })) });
+      } catch (e) { return Response.json({ erro: String(e && e.message || e) }, { status: 500 }); }
+    }
     if (u.pathname === '/api/anuncio') {
       try { return await lerAnuncio(u.searchParams.get('url') || ''); }
       catch (e) { return Response.json({ erro: 'Não foi possível ler este anúncio (' + (e && e.message || 'erro') + ').' }, { status: 500 }); }
