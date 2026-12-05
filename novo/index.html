@@ -44,9 +44,27 @@ html,body{margin:0;height:100%;background:var(--esc);color:var(--papel);font:15p
 .barras{display:grid;gap:4px;font-size:13px}
 .barras div{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
 .barras i{display:block;height:6px;border-radius:3px;grid-column:1/3}
+.acoes{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.acoes button{flex:1;min-height:40px;background:none;border:1px solid var(--verde);color:var(--papel);border-radius:8px;font:inherit;font-size:14px;cursor:pointer}
+.acoes button:hover{background:var(--verde);color:var(--esc)}
+#folha{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff;color:#14200F}
+  body>*:not(#folha){display:none!important}
+  #folha{display:block;font:11pt/1.4 system-ui,sans-serif}
+  #folha h1{font-size:18pt;margin:0 0 2mm}
+  #folha .org{font-size:10pt;color:#64703F;margin:0 0 4mm}
+  #folha img{width:100%;border:1px solid #C9CFBC;display:block}
+  #folha .esc{font-size:9pt;color:#404632;margin:1mm 0 4mm}
+  #folha dt{color:#64703F}
+  #folha .painel-copia h2,#folha .fechar,#folha .acoes{display:none}
+  #folha .barras i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #folha .rodape{font-size:8pt;color:#64703F;border-top:1px solid #C9CFBC;margin-top:6mm;padding-top:2mm}
+}
 .espera{color:var(--nevoa);font-size:13px}
 .medida{position:absolute;right:10px;bottom:28px;z-index:5;font:12px ui-monospace,Menlo,monospace;color:var(--salva);background:rgba(20,32,15,.8);padding:4px 8px;border-radius:6px}
-@media (max-width:700px){.marca{min-width:0}.marca b{font-size:15px;max-width:30vw}.pesq{height:46px}.ferr{position:absolute;top:62px;left:0;height:auto}.painel{top:auto;bottom:70px;right:10px;left:10px;width:auto;max-height:45%}.fundos{bottom:24px}}
+@media (max-width:700px){.marca{min-width:0}.marca b{font-size:15px;max-width:30vw}.pesq{height:46px}.ferr{position:absolute;top:62px;left:0;height:auto}.painel{top:auto;bottom:70px;right:10px;left:10px;width:auto;max-height:45%}.fundos{bottom:24px;left:10px;right:10px;justify-content:space-between}.fundos button{padding:8px 8px;min-height:40px}.camadas{bottom:84px}.ferr button{width:44px;height:44px}.painel{bottom:132px}}
 </style>
 </head>
 <body>
@@ -81,6 +99,7 @@ html,body{margin:0;height:100%;background:var(--esc);color:var(--papel);font:15p
 
 <section class="painel" id="painel" aria-live="polite"></section>
 <div class="aviso" id="aviso"></div>
+<div id="folha"></div>
 <div class="medida" id="medida">a abrir…</div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
@@ -130,7 +149,7 @@ var map=new maplibregl.Map({
       {id:"med-l",type:"line",source:"med",paint:{"line-color":"#F4F2EB","line-width":2,"line-dasharray":[2,1]}},
       {id:"med-p",type:"circle",source:"med",filter:["==","$type","Point"],paint:{"circle-radius":4,"circle-color":"#94BE39"}}
     ]},
-  bounds:PT, fitBoundsOptions:{padding:40}, attributionControl:{compact:true}, maxPitch:0
+  bounds:PT, fitBoundsOptions:{padding:40}, attributionControl:{compact:true}, maxPitch:0, canvasContextAttributes:{preserveDrawingBuffer:true}
 });
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),"bottom-right");
 map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true}}),"bottom-right");
@@ -219,11 +238,56 @@ function mostrarPredios(){
     '<dt>Freguesia</dt><dd id="p-freg">'+(fregCache[p.administrativeunit]||p.administrativeunit)+'</dd></dl>'+
     '<h3>Ocupação do solo (COS2023)</h3><div id="p-cos" class="espera">a ler…</div>'+
     '<h3>Relevo</h3><div id="p-rel" class="espera">a ler…</div>'+
-    '<p class="nota">Cadastro predial e COS2023 da DGT; relevo Mapterhorn sobre LiDAR da DGT. Valores por amostragem, para ler o terreno; não substituem a certidão matricial, o registo predial nem um levantamento.</p>';
+    '<p class="nota">Cadastro predial e COS2023 da DGT; relevo Mapterhorn sobre LiDAR da DGT. Valores por amostragem, para ler o terreno; não substituem a certidão matricial, o registo predial nem um levantamento.</p>'+
+    '<div class="acoes"><button id="p-link">Copiar ligação</button><button id="p-pdf">Imprimir ou PDF</button></div>';
+  $("#p-link").onclick=copiarLigacao; $("#p-pdf").onclick=imprimir;
+  guardarNoEndereco();
   ficha(predios.slice());
   P.style.display="block";
-  $("#p-x").onclick=function(){predios=[];map.getSource("sel").setData({type:"FeatureCollection",features:[]});P.style.display="none";};
+  $("#p-x").onclick=function(){predios=[];map.getSource("sel").setData({type:"FeatureCollection",features:[]});P.style.display="none";guardarNoEndereco();};
 }
+
+// ---------- Endereço, ligação e impressão ----------
+function guardarNoEndereco(){
+  var u=new URL(location.href);
+  if(predios.length) u.searchParams.set("p",predios.map(function(f){return f.properties.nationalcadastralreference}).join(","));
+  else u.searchParams.delete("p");
+  history.replaceState(null,"",u.pathname+u.search);
+}
+function copiarLigacao(){
+  var url=location.href;
+  (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){aviso("Ligação copiada.")},function(){prompt("Copie a ligação:",url)});
+}
+function enquadrar(fs,cb){
+  var bb=[180,90,-180,-90]; fs.forEach(function(f){var c=caixa(f);bb=[Math.min(bb[0],c[0]),Math.min(bb[1],c[1]),Math.max(bb[2],c[2]),Math.max(bb[3],c[3])]});
+  map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:60,maxZoom:17,duration:cb?0:800});
+  if(cb) map.once("idle",cb);
+}
+function imprimir(){
+  if(!predios.length) return;
+  aviso("A preparar a folha…");
+  var P=$("#painel"); P.style.visibility="hidden";
+  enquadrar(predios,function(){
+    var img=map.getCanvas().toDataURL("image/jpeg",.9), esc=document.querySelector(".maplibregl-ctrl-scale");
+    var c=P.cloneNode(true); c.removeAttribute("id"); c.className="painel-copia"; c.querySelectorAll("[id]").forEach(function(e){e.removeAttribute("id")});
+    var p=predios[predios.length-1].properties, hoje=new Date();
+    $("#folha").innerHTML='<h1>'+(predios.length>1?predios.length+" prédios":"Prédio "+p.label)+'</h1>'+
+      '<p class="org">'+$("#marca-nome").textContent+' · IPR Atlas · '+hoje.toLocaleDateString("pt-PT")+'</p>'+
+      '<img alt="Mapa do prédio" src="'+img+'"><p class="esc">Escala gráfica: '+(esc?esc.textContent:"")+' · Fundo: Ortofotos 2025, DGT</p>'+c.innerHTML+
+      '<p class="rodape">'+location.href+'<br>Desenvolvido pelo IPR · Instituto de Planeamento Regenerativo · regenerativo.pt</p>';
+    P.style.visibility="";
+    setTimeout(function(){window.print()},300);
+  });
+}
+function abrirDoEndereco(){
+  var refs=(new URLSearchParams(location.search).get("p")||"").split(",").filter(Boolean).slice(0,20);
+  if(!refs.length) return;
+  Promise.all(refs.map(function(r){return fetch(OGC+"cadastro/items?f=json&limit=1&nationalcadastralreference="+encodeURIComponent(r)).then(function(x){return x.json()}).then(function(j){return (j.features||[])[0]}).catch(function(){})})).then(function(fs){
+    fs=fs.filter(Boolean); if(!fs.length){aviso("Esse prédio não foi encontrado no cadastro da DGT.");return;}
+    predios=fs; map.getSource("sel").setData({type:"FeatureCollection",features:predios}); mostrarPredios(); freguesia(fs[fs.length-1].properties.administrativeunit); enquadrar(fs);
+  });
+}
+map.once("load",abrirDoEndereco);
 
 // ---------- Ficha do terreno: amostragem dentro dos prédios ----------
 var fichaN=0;
