@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPR Plan · Regenerative Design Suite</title>
+<meta name="description" content="IPR Plan, da Regenerative Design Suite: o desenho regenerativo do terreno, do relevo ao masterplan. Uma só Conta IPR para o Atlas, a Cloud e o Plan.">
+<style>
+:root{--esc:#14200F;--verde:#94BE39;--papel:#F4F2EB;--musgo:#404632;--salva:#A9B88A;--nevoa:#C9CFBC}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--esc);color:var(--papel);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:clamp(28px,6vw,80px) 20px}
+.marca{font-size:13px;color:var(--salva);letter-spacing:.02em}
+h1{font-size:clamp(40px,7vw,64px);line-height:1.02;margin:8px 0 6px}
+.sub{font-size:20px;color:var(--nevoa);margin:0 0 28px}
+svg.curvas{width:100%;height:auto;display:block;margin:10px 0 30px}
+.tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:0 0 30px}
+.tres a{display:block;border:1px solid var(--musgo);border-radius:12px;padding:16px 18px;color:var(--papel);text-decoration:none}
+.tres a:hover,.tres a:focus-visible{border-color:var(--verde);outline:none}
+.tres b{display:block;font-size:19px;margin-bottom:4px}
+.tres span{color:var(--nevoa);font-size:15px}
+.tres .aqui{border-color:var(--verde)}
+p{max-width:68ch}
+.nota{color:var(--salva);font-size:14px;border-top:1px solid var(--musgo);padding-top:16px;margin-top:34px}
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">IPR · Instituto de Planeamento Regenerativo</div>
+  <h1>IPR Plan</h1>
+  <p class="sub">Regenerative Design Suite</p>
+
+  <svg class="curvas" viewBox="0 0 900 160" aria-hidden="true">
+    <g fill="none" stroke="#94BE39" stroke-width="1.6" opacity=".9">
+      <path d="M0 120 C150 90 260 140 420 100 S700 60 900 90"/>
+      <path d="M0 100 C160 70 270 118 430 80 S700 42 900 70" opacity=".75"/>
+      <path d="M0 80 C170 52 280 96 440 60 S700 26 900 50" opacity=".55"/>
+      <path d="M0 60 C180 34 290 74 450 40 S700 12 900 30" opacity=".35"/>
+    </g>
+    <ellipse cx="455" cy="112" rx="46" ry="14" fill="#5fa8d3" opacity=".8"/>
+  </svg>
+
+  <p>O desenho regenerativo do terreno, pela ordem do método: leitura do sítio, água, acessos, zonas, vegetação e infra-estruturas, até ao masterplan. A pessoa faz o gesto e o relevo faz o resto; as regras do método vêm dentro das ferramentas.</p>
+  <p>Hoje o IPR Plan trabalha no QGIS, para a equipa e os parceiros do IPR. A versão web está em preparação neste endereço.</p>
+
+  <div class="tres">
+    <a href="https://atlas.regenerativo.pt"><b>Atlas</b><span>Ver e perceber o terreno: ortofotos, cadastro, ocupação do solo, relevo.</span></a>
+    <a href="https://cloud.regenerativo.pt"><b>Cloud</b><span>Os projectos e o QField: o trabalho vai para o campo e volta.</span></a>
+    <a class="aqui" href="https://plan.regenerativo.pt" aria-current="page"><b>Plan</b><span>O desenho a sério, do relevo ao masterplan.</span></a>
+  </div>
+
+  <p>Uma só Conta IPR para os três: o mesmo e-mail e a mesma palavra-passe no Atlas, na Cloud e no Plan.</p>
+
+  <p class="nota">Desenvolvido pelo IPR · Instituto de Planeamento Regenerativo · <a href="https://regenerativo.pt" style="color:inherit">regenerativo.pt</a> · made in Alto Mira, Portugal</p>
+</main>
+</body>
+</html>
