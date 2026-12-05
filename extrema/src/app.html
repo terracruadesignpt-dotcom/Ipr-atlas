@@ -109,16 +109,27 @@ function norm(s) {
 
 // ---------- freguesias (uma vez por sessão: lista leve de todo o país) ----------
 let FREGS = null;
+const DISTRITOS = ['Aveiro','Beja','Braga','Bragança','Castelo Branco','Coimbra','Évora','Faro','Guarda','Leiria','Lisboa','Portalegre','Porto','Santarém','Setúbal','Viana do Castelo','Vila Real','Viseu'];
+async function paginas(base, tot) { // a OGC API da DGT dá 100 de cada vez e não passa do deslocamento 1000
+  const offs = []; for (let o = 0; o < Math.min(tot, 1000); o += 100) offs.push(o);
+  const out = [];
+  for (let i = 0; i < offs.length; i += 4) { const R = await Promise.all(offs.slice(i, i + 4).map(o => jget(base + '&offset=' + o))); R.forEach(j => out.push(...(j.features || []))); }
+  return out;
+}
 async function todasFreguesias() {
   if (FREGS) return FREGS;
-  try { const c = sessionStorage.getItem('ext_fregs3'); if (c) return (FREGS = JSON.parse(c)); } catch (e) {}
-  const base = O + 'freguesias/items?f=json&limit=100&skipGeometry=true&properties=freguesia,municipio,dtmnfr,area_ha&offset=';
-  const j0 = await jget(base + 0), tot = j0.numberMatched || 3100, pags = [];
-  for (let off = 100; off < tot; off += 100) pags.push(off);
-  const out = [...(j0.features || [])];
-  for (let i = 0; i < pags.length; i += 4) { const R = await Promise.all(pags.slice(i, i + 4).map(o => jget(base + o))); R.forEach(j => out.push(...(j.features || []))); }
+  try { const c = sessionStorage.getItem('ext_fregs4'); if (c) return (FREGS = JSON.parse(c)); } catch (e) {}
+  const out = [];
+  for (let i = 0; i < DISTRITOS.length; i += 3) {
+    const R = await Promise.all(DISTRITOS.slice(i, i + 3).map(async d => {
+      const base = O + 'freguesias/items?f=json&limit=100&skipGeometry=true&properties=freguesia,municipio,dtmnfr,area_ha&distrito_ilha=' + encodeURIComponent(d);
+      const j0 = await jget(base + '&offset=0');
+      return (j0.numberMatched || 0) > 100 ? paginas(base, j0.numberMatched) : (j0.features || []);
+    }));
+    R.forEach(x => out.push(...x));
+  }
   FREGS = out.map(f => ({ n: f.properties.freguesia, m: f.properties.municipio, c: f.properties.dtmnfr, ha: f.properties.area_ha }));
-  try { sessionStorage.setItem('ext_fregs3', JSON.stringify(FREGS)); } catch (e) {}
+  try { sessionStorage.setItem('ext_fregs4', JSON.stringify(FREGS)); } catch (e) {}
   return FREGS;
 }
 function sobrepoe(a, b) { const A = a.split(' ').filter(x => x.length > 2), B = new Set(b.split(' ')); return A.filter(x => B.has(x)).length; }
@@ -145,15 +156,24 @@ async function escolherFreguesias(d) {
 
 // ---------- cadastro ----------
 async function predios(cods, cb) {
-  const out = [];
+  const vistos = new Map();
+  const juntar = fs => { fs.forEach(f => vistos.set(f.id ?? f.properties.inspireid ?? f.properties.label, f)); cb(vistos.size); };
   for (const c of cods) {
-    const base = O + 'cadastro/items?f=json&limit=100&administrativeunit=' + c + '&offset=';
-    const j0 = await jget(base + 0); out.push(...(j0.features || [])); cb(out.length);
-    const tot = Math.min(j0.numberMatched || 0, 6000), pags = [];
-    for (let off = 100; off < tot; off += 100) pags.push(off);
-    for (let i = 0; i < pags.length; i += 4) { const R = await Promise.all(pags.slice(i, i + 4).map(o => jget(base + o))); R.forEach(j => out.push(...(j.features || []))); cb(out.length); }
+    const q = O + 'cadastro/items?f=json&limit=100&administrativeunit=' + c;
+    const j0 = await jget(q + '&offset=0'); const tot = j0.numberMatched || 0;
+    if (tot <= 1000) { juntar(tot > 100 ? await paginas(q, tot) : (j0.features || [])); continue; }
+    // mais de 1000 prédios: dividir a freguesia em quadrados até cada um ter menos de 1000
+    const fg = await jget(O + 'freguesias/items?f=json&limit=1&dtmnfr=' + c);
+    const bb0 = caixa(fg.features || []);
+    const pilha = [bb0]; let n = 0;
+    while (pilha.length && n++ < 80) {
+      const bb = pilha.pop(), qb = q + '&bbox=' + bb.join(',');
+      const j = await jget(qb + '&offset=0'), t = j.numberMatched || 0;
+      if (t > 1000) { const mx = (bb[0] + bb[2]) / 2, my = (bb[1] + bb[3]) / 2; pilha.push([bb[0], bb[1], mx, my], [mx, bb[1], bb[2], my], [bb[0], my, mx, bb[3]], [mx, my, bb[2], bb[3]]); }
+      else juntar(t > 100 ? await paginas(qb, t) : (j.features || []));
+    }
   }
-  return out;
+  return [...vistos.values()];
 }
 function vizinhos(P) {
   const mapa = new Map();
