@@ -189,9 +189,9 @@ function vizinhos(P) {
   for (const l of mapa.values()) if (l.length > 1) for (const a of l) for (const b of l) if (a !== b) cont[a].set(b, (cont[a].get(b) || 0) + 1);
   return cont.map(m => [...m].filter(([, n]) => n >= 2).map(([j]) => j));
 }
-function combinacoes(P, viz, A, artigos) {
+function combinacoes(P, viz, A, artigos, frac) {
   const ha = P.map(f => (f.properties.areavalue || 0) / 10000);
-  const tol = Math.max(0.06 * A, 0.25), max = A + tol, res = new Map();
+  const tol = Math.max((frac || 0.025) * A, 0.15), max = A + tol, res = new Map();
   let passos = 0; const LIM = 150000, MAXN = artigos ? Math.min(8, Math.max(artigos, 2)) : 6;
   function dfs(sel, soma, ancora) {
     if (++passos > LIM) return;
@@ -202,7 +202,7 @@ function combinacoes(P, viz, A, artigos) {
   }
   for (let i = 0; i < P.length && passos <= LIM; i++) if (ha[i] <= max) dfs([i], ha[i], i);
   const L = [...res.values()].map(c => ({ ...c, desvio: Math.abs(c.soma - A) / A }));
-  L.sort((a, b) => (artigos ? (Math.abs(a.ids.length - artigos) - Math.abs(b.ids.length - artigos)) : 0) || (a.desvio - b.desvio) || (a.ids.length - b.ids.length));
+  L.sort((a, b) => (artigos ? (Math.abs(a.ids.length - artigos) - Math.abs(b.ids.length - artigos)) : 0) || (a.ids.length - b.ids.length) || (a.desvio - b.desvio));
   return { lista: L, esgotou: passos > LIM };
 }
 
@@ -305,12 +305,14 @@ async function correr(url) {
   passo(3, fmt(P.length, 0) + ' prédios lidos');
   if (d.ha == null) return mostrar(d, null, 'O anúncio não diz a área, por isso não dá para somar prédios. A equipa pode procurar pelas fotografias.', 'medio');
   await espera(30);
-  const viz = vizinhos(P), C = combinacoes(P, viz, d.ha, d.artigos);
+  const viz = vizinhos(P); let C = combinacoes(P, viz, d.ha, d.artigos, 0.025);
+  if (!C.lista.length) C = combinacoes(P, viz, d.ha, d.artigos, 0.07);
   const L = C.lista;
   passo(4, L.length ? L.length + (L.length === 1 ? ' hipótese' : ' hipóteses') : 'nenhuma combinação bate com a área');
-  if (!L.length) return mostrar(d, { P, L, F }, 'Nenhum conjunto de prédios contíguos soma ' + fmt(d.ha) + ' ha nesta zona. A área do anúncio pode ser a da matriz, ou o prédio estar noutra freguesia. Fica para a equipa.', 'medio');
+  const pequenos = P.filter(f => (f.properties.areavalue || 0) < 20000).length / P.length > 0.7;
+  if (!L.length) return mostrar(d, { P, L, F }, pequenos ? 'Nesta zona os prédios são pequenos e a área de ' + fmt(d.ha) + ' ha junta muitos deles: a soma automática não chega. Fica para a equipa, pelas fotografias.' : 'Nenhum conjunto de prédios contíguos soma ' + fmt(d.ha) + ' ha nesta zona. A área do anúncio pode ser a da matriz, ou o prédio estar noutra freguesia. Fica para a equipa.', 'medio');
   const melhor = L[0], fs = melhor.ids.map(i => P[i]);
-  const unico = L.length === 1 || (L[1].desvio - melhor.desvio > 0.02);
+  const unico = L.length === 1 || (L[1].ids.length > melhor.ids.length && melhor.desvio < 0.01);
   const est = unico
     ? 'Encontrámos um conjunto de ' + melhor.ids.length + (melhor.ids.length > 1 ? ' prédios contíguos' : ' prédio') + ' com ' + fmt(melhor.soma) + ' ha, a área do anúncio. Falta confirmar pelas fotografias.'
     : 'Há ' + L.length + ' conjuntos de prédios que batem com a área. A ficha abaixo é do mais provável; a confirmação pelas fotografias escolhe entre eles.';
