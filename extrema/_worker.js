@@ -124,7 +124,13 @@ async function lerAnuncio(url) {
         ld = {
           name: ad.title, description: ad.description || '',
           offers: { price: ad.target?.Price || ad.price?.value || null },
-          _local: [nm(a.municipality) || nm(a.county), nm(a.city) || nm(a.subdistrict)],
+          _local: (() => {
+            const rg = ad.location?.reverseGeocoding?.locations || [];
+            const lv = k => (rg.find(x => x.locationLevel === k) || {}).name || '';
+            if (lv('council')) return [lv('council'), lv('parish')];
+            return [nm(a.municipality) || nm(a.county), nm(a.city) || nm(a.subdistrict)];
+          })(),
+          _coord: ad.location?.coordinates ? [ad.location.coordinates.longitude, ad.location.coordinates.latitude, ad.location.mapDetails?.radius || null] : null,
           _ha: areaM2 >= 1000 ? Math.round(areaM2 / 100) / 100 : null,
           _ref: ad.referenceId || ''
         };
@@ -172,10 +178,10 @@ async function lerAnuncio(url) {
     if (g) { concelho = g[1].trim(); freguesia = g[2].trim(); }
   }
   // área
-  let ha = null;
-  const a = tudo.match(/(\d{1,3}(?:[.\s]\d{3})*(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?:ha\b|hectares?)/i);
+  let ha = ld && ld._ha ? ld._ha : null;
+  const a = ha ? null : tudo.match(/(\d{1,3}(?:[.\s]\d{3})*(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?:ha\b|hectares?)/i);
   if (a) ha = num(a[1]);
-  else {
+  else if (!ha) {
     const m2 = tudo.match(/(\d{1,3}(?:[.\s]\d{3})+|\d{4,8})\s*m(?:2|²)/i);
     if (m2) { const n = num(m2[1]); if (n >= 1000) ha = Math.round(n / 100) / 100; }
   }
@@ -209,7 +215,7 @@ async function lerAnuncio(url) {
 
   return Response.json({
     titulo, ref, concelho, freguesia, ha, preco, artigos: artigos ? +artigos : null, pistas, urbano, grau,
-    agencia: alvo.hostname.replace(/^www\./, ''),
+    coord: (ld && ld._coord) || null, agencia: alvo.hostname.replace(/^www\./, ''),
     resumo: desc.slice(0, 900)
   }, { headers: { 'cache-control': 'no-store' } });
 }
