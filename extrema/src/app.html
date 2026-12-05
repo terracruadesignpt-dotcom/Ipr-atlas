@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Extrema</title>
+<style>
+:root{--cal:#FBFAF6;--tinta:#22251E;--cinza:#5E6155;--azul:#1F5AA6;--ocre:#D9A21B;--terra:#B5653A;--linha:#E4E0D4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--cal);color:var(--tinta);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,6vw,64px) 20px}
+a{color:var(--azul)}
+h1{font-size:clamp(40px,8vw,60px);line-height:1;margin:0 0 4px}
+.sub{color:var(--azul);font-weight:600;font-size:19px;margin:0 0 26px}
+input,button{font:inherit}
+input[type=url]{width:100%;padding:14px 16px;border:1px solid #CFC9B8;border-radius:12px;background:#fff;font-size:17px}
+input:focus{outline:2px solid var(--azul);outline-offset:1px}
+button{background:var(--azul);color:#fff;border:0;border-radius:999px;padding:13px 24px;font-weight:700;cursor:pointer;min-height:46px}
+button:hover,button:focus-visible{background:var(--tinta)}
+button:disabled{opacity:.5;cursor:default}
+.busca{display:grid;grid-template-columns:1fr auto;gap:10px}
+@media(max-width:560px){.busca{grid-template-columns:1fr}}
+.prog{margin:26px 0 0;display:none}.prog.on{display:block}
+.barra{height:10px;background:#EEE9DC;border-radius:99px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--azul);transition:width .5s}
+.passos{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px;font-size:15px;color:var(--cinza)}
+.passos li::before{content:"○";display:inline-block;width:22px;color:#BDB6A3}
+.passos li.feito{color:var(--tinta)}.passos li.feito::before{content:"●";color:var(--azul)}
+.passos li.agora::before{content:"◐";color:var(--ocre)}
+.passos li.falhou::before{content:"✕";color:var(--terra)}
+.passos small{color:var(--cinza);margin-left:6px}
+.res{display:none;margin-top:28px}.res.on{display:block}
+.estado{border-radius:14px;padding:16px 18px;margin-bottom:18px;font-weight:600}
+.estado.alto{background:#E7EFF9;color:#123E75}.estado.medio{background:#FBF1D6;color:#6B4E07}.estado.baixo{background:#F3E6DE;color:#6E3518}
+.ficha{background:#fff;border:1px solid var(--linha);border-radius:16px;padding:20px 22px;margin-bottom:14px}
+.ficha h2{font-size:22px;margin:0 0 4px}.ficha h3{font-size:17px;margin:20px 0 8px}
+.ag{color:var(--cinza);font-size:14px;margin:0 0 16px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.nums div{border-left:3px solid var(--ocre);padding:2px 12px}.nums b{display:block;font-size:21px}.nums span{font-size:13px;color:var(--cinza)}
+.etq{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}.etq span{background:#F2EEE3;border-radius:99px;padding:4px 10px;font-size:14px}
+.barras{display:grid;gap:6px}
+.barras div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px}
+.barras i{grid-column:1/3;height:8px;border-radius:99px;display:block}
+dl.lista{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:15px}
+dl.lista dt{color:var(--cinza)}dl.lista dd{margin:0}
+.espera{color:var(--cinza);font-size:14px}
+.nota{color:var(--cinza);font-size:13px;margin:14px 0 0}
+.resumo{color:var(--cinza);font-size:15px;max-height:7.5em;overflow:hidden;margin-top:12px}.resumo.aberto{max-height:none}
+.mais{background:none;color:var(--azul);padding:4px 0;min-height:0;font-weight:600}.mais:hover{background:none;color:var(--tinta)}
+details.equipa{background:#F6F3EA;border-radius:12px;padding:12px 16px;margin-top:6px;font-size:14px}
+details.equipa summary{cursor:pointer;font-weight:600}
+details.equipa table{width:100%;border-collapse:collapse;margin-top:8px}
+details.equipa td,details.equipa th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--linha);vertical-align:top}
+details.equipa td.n{text-align:right;white-space:nowrap}
+.prod{display:grid;gap:12px;margin-top:18px}
+.prod article{background:#fff;border:1px solid var(--linha);border-top:4px solid var(--azul);border-radius:14px;padding:16px 18px}
+.prod article:nth-child(2){border-top-color:var(--ocre)}.prod article:nth-child(3){border-top-color:var(--terra)}
+.prod h3{margin:0 0 4px;font-size:19px}.prod p{margin:0 0 10px;color:var(--cinza);font-size:15px}
+.prod a.b{display:inline-block;background:var(--tinta);color:#fff;text-decoration:none;border-radius:999px;padding:9px 18px;font-weight:700;font-size:15px}
+.erro{color:#A33;margin-top:14px}
+.pe{color:var(--cinza);font-size:13px;border-top:1px solid var(--linha);margin-top:56px;padding-top:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main>
+  <h1>Extrema</h1>
+  <p class="sub">Do anúncio ao terreno.</p>
+  <form class="busca" id="f"><input id="u" type="url" placeholder="Cole aqui o link do anúncio" required autocomplete="off"><button id="go" type="submit">Procurar</button></form>
+  <p class="erro" id="err" hidden></p>
+  <section class="prog" id="prog" aria-live="polite">
+    <div class="barra"><i id="bar"></i></div>
+    <ol class="passos" id="passos">
+      <li>A ler o anúncio<small></small></li>
+      <li>A localizar a freguesia<small></small></li>
+      <li>A ler o cadastro da DGT<small></small></li>
+      <li>A procurar os prédios que somam a área<small></small></li>
+      <li>A ler o terreno<small></small></li>
+    </ol>
+  </section>
+  <section class="res" id="res"></section>
+  <div class="pe"><span>IPR · Instituto de Planeamento Regenerativo</span><a href="/sair">Sair</a></div>
+</main>
+<script>
+{
+const O = 'https://ogcapi.dgterritorio.gov.pt/collections/';
+const ICNF = 'https://sigservices.icnf.pt/server/rest/services/BDG/';
+const APA = 'https://sniambgeoogc.apambiente.pt/getogc/rest/services/';
+const COS1 = {"1":["Territórios artificializados","#c0504d"],"2":["Agricultura","#e8c15a"],"3":["Pastagens","#c9d77a"],"4":["Sistemas agroflorestais","#a9b88a"],"5":["Florestas","#3f7d3a"],"6":["Matos","#8a9a5b"],"7":["Espaços descobertos","#d9d2c3"],"8":["Zonas húmidas","#7fd6c0"],"9":["Massas de água","#5fa8d3"]};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fmt = (n, d) => n == null ? '' : n.toLocaleString('pt-PT', { maximumFractionDigits: d ?? 2 });
+const LIS = [...document.querySelectorAll('#passos li')];
+function passo(n, nota, falhou) {
+  LIS.forEach((li, i) => { li.className = i < n ? 'feito' : i === n ? (falhou ? 'falhou' : 'agora') : ''; });
+  if (nota != null && LIS[n]) LIS[n].querySelector('small').textContent = nota;
+  $('#bar').style.width = Math.min(100, n * 20) + '%';
+}
+function notaPasso(n, t) { if (LIS[n]) LIS[n].querySelector('small').textContent = t; }
+async function jget(u) { const r = await fetch(u); if (!r.ok) throw new Error('DGT respondeu ' + r.status); return r.json(); }
+function norm(s) {
+  return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').replace(/\b(e|de|do|da|dos|das|uniao|freguesias|freguesia|uf|s|n|sra|senhora|nossa)\b/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// ---------- freguesias (uma vez por sessão: lista leve de todo o país) ----------
+let FREGS = null;
+async function todasFreguesias() {
+  if (FREGS) return FREGS;
+  try { const c = sessionStorage.getItem('ext_fregs'); if (c) return (FREGS = JSON.parse(c)); } catch (e) {}
+  const j = await jget(O + 'freguesias/items?f=json&limit=5000&skipGeometry=true&properties=freguesia,municipio,dtmnfr,area_ha');
+  FREGS = (j.features || []).map(f => ({ n: f.properties.freguesia, m: f.properties.municipio, c: f.properties.dtmnfr, ha: f.properties.area_ha }));
+  try { sessionStorage.setItem('ext_fregs', JSON.stringify(FREGS)); } catch (e) {}
+  return FREGS;
+}
+function sobrepoe(a, b) { const A = a.split(' ').filter(x => x.length > 2), B = new Set(b.split(' ')); return A.filter(x => B.has(x)).length; }
+async function escolherFreguesias(d) {
+  const F = await todasFreguesias();
+  const nc = norm(d.concelho), nf = norm(d.freguesia);
+  let mun = F.filter(f => norm(f.m) === nc);
+  if (!mun.length && nc) {
+    // o «concelho» pode ser afinal uma freguesia (Imovirtual) ou vir com outro nome
+    const comoFreg = F.filter(f => norm(f.n) === nc || (nc.length > 4 && norm(f.n).includes(nc)));
+    if (comoFreg.length) return { lista: comoFreg, como: 'freguesia' };
+    mun = F.filter(f => nc.length > 4 && norm(f.m).includes(nc));
+  }
+  if (!mun.length && nf) { const x = F.filter(f => norm(f.n) === nf); if (x.length) return { lista: x, como: 'freguesia' }; }
+  if (!mun.length) return { lista: [], como: '' };
+  if (!nf) return { lista: mun, como: 'concelho' };
+  const exacta = mun.filter(f => norm(f.n) === nf);
+  if (exacta.length) return { lista: exacta, como: 'freguesia' };
+  // uniões de freguesias: «Almodôvar e Graça dos Padrões» → as duas
+  const parc = mun.filter(f => sobrepoe(norm(f.n), nf) > 0 || sobrepoe(nf, norm(f.n)) > 0);
+  if (parc.length) return { lista: parc, como: 'freguesia' };
+  return { lista: mun, como: 'concelho' };
+}
+
+// ---------- cadastro ----------
+async function predios(cods, cb) {
+  const out = [];
+  for (const c of cods) {
+    for (let off = 0; off < 8000; off += 1000) {
+      const j = await jget(O + 'cadastro/items?f=json&limit=1000&offset=' + off + '&administrativeunit=' + c);
+      const fs = j.features || []; out.push(...fs); cb(out.length);
+      if (fs.length < 1000) break;
+    }
+  }
+  return out;
+}
+function vizinhos(P) {
+  const mapa = new Map();
+  P.forEach((f, i) => {
+    const g = f.geometry; if (!g) return;
+    const R = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    const vistos = new Set();
+    R.forEach(pl => pl.forEach(a => a.forEach(p => { const k = p[0].toFixed(6) + ',' + p[1].toFixed(6); if (vistos.has(k)) return; vistos.add(k); const l = mapa.get(k); if (l) l.push(i); else mapa.set(k, [i]); })));
+  });
+  const cont = P.map(() => new Map());
+  for (const l of mapa.values()) if (l.length > 1) for (const a of l) for (const b of l) if (a !== b) cont[a].set(b, (cont[a].get(b) || 0) + 1);
+  return cont.map(m => [...m].filter(([, n]) => n >= 2).map(([j]) => j));
+}
+function combinacoes(P, viz, A, artigos) {
+  const ha = P.map(f => (f.properties.areavalue || 0) / 10000);
+  const tol = Math.max(0.06 * A, 0.25), max = A + tol, res = new Map();
+  let passos = 0; const LIM = 150000, MAXN = artigos ? Math.min(8, Math.max(artigos, 2)) : 6;
+  function dfs(sel, soma, ancora) {
+    if (++passos > LIM) return;
+    if (Math.abs(soma - A) <= tol) { const k = [...sel].sort((a, b) => a - b).join(','); if (!res.has(k)) res.set(k, { ids: [...sel], soma }); }
+    if (sel.length >= MAXN) return;
+    const front = new Set(); sel.forEach(i => viz[i].forEach(j => { if (j > ancora && !sel.includes(j)) front.add(j); }));
+    for (const j of front) if (soma + ha[j] <= max) { sel.push(j); dfs(sel, soma + ha[j], ancora); sel.pop(); }
+  }
+  for (let i = 0; i < P.length && passos <= LIM; i++) if (ha[i] <= max) dfs([i], ha[i], i);
+  const L = [...res.values()].map(c => ({ ...c, desvio: Math.abs(c.soma - A) / A }));
+  L.sort((a, b) => (artigos ? (Math.abs(a.ids.length - artigos) - Math.abs(b.ids.length - artigos)) : 0) || (a.desvio - b.desvio) || (a.ids.length - b.ids.length));
+  return { lista: L, esgotou: passos > LIM };
+}
+
+// ---------- ficha do terreno ----------
+function dentro(pt, g) {
+  const P = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+  return P.some(rings => { let c = false; rings.forEach(r => { for (let i = 0, k = r.length - 1; i < r.length; k = i++) { const a = r[i], b = r[k]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } }); return c; });
+}
+function caixa(fs) {
+  const x = [180, 90, -180, -90];
+  fs.forEach(f => JSON.stringify(f.geometry.coordinates).replace(/-?\d+\.\d+,-?\d+\.\d+/g, p => { const c = p.split(',').map(Number); x[0] = Math.min(x[0], c[0]); x[1] = Math.min(x[1], c[1]); x[2] = Math.max(x[2], c[0]); x[3] = Math.max(x[3], c[1]); return p; }));
+  return x;
+}
+function amostras(fs, n) {
+  const bb = caixa(fs), w = bb[2] - bb[0], h = bb[3] - bb[1], k = Math.cos((bb[1] + bb[3]) / 2 * Math.PI / 180), step = Math.sqrt(w * k * h / n) || 1e-4, pts = [];
+  for (let y = bb[1] + step / 2; y < bb[3]; y += step) for (let x = bb[0] + step / (2 * k); x < bb[2]; x += step / k) { const p = [x, y]; if (fs.some(f => dentro(p, f.geometry))) pts.push(p); }
+  return { pts, bb };
+}
+function barras(l) { return '<div class="barras">' + l.map(x => '<div><span>' + esc(x[0]) + '</span><b>' + x[1] + ' %</b><i style="width:' + Math.max(2, x[1]) + '%;background:' + x[2] + '"></i></div>').join('') + '</div>'; }
+async function cos(A) {
+  const j = await jget(O + 'cos2023v1/items?f=json&limit=1000&bbox=' + A.bb.join(','));
+  const F = j.features || [], c4 = {}, cor = {}; let n = 0;
+  A.pts.forEach(p => { for (const f of F) if (dentro(p, f.geometry)) { const pr = f.properties; c4[pr.cos23_n4_l] = (c4[pr.cos23_n4_l] || 0) + 1; cor[pr.cos23_n4_l] = (COS1[String(pr.cos23_n4_c)[0]] || ['', '#888'])[1]; n++; return; } });
+  if (!n) return '<span class="espera">Sem dados da COS2023 aqui.</span>';
+  return barras(Object.keys(c4).sort((a, b) => c4[b] - c4[a]).filter(k => c4[k] / n >= .02).slice(0, 6).map(k => [k, Math.round(100 * c4[k] / n), cor[k]]));
+}
+const telhas = {};
+function telha(z, x, y) {
+  const k = z + '/' + x + '/' + y;
+  if (!telhas[k]) telhas[k] = fetch('https://tiles.mapterhorn.com/' + k + '.webp').then(r => { if (!r.ok) throw r.status; return r.blob(); }).then(createImageBitmap).then(b => { const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); return { w: b.width, d: g.getImageData(0, 0, b.width, b.height).data }; });
+  return telhas[k];
+}
+async function relevo(A) {
+  const bb = A.bb; let z = 14; while (z > 8 && (Math.floor((bb[2] + 180) / 360 * 2 ** z) - Math.floor((bb[0] + 180) / 360 * 2 ** z)) > 2) z--;
+  const gx = l => (l + 180) / 360 * 2 ** z, gy = a => { const r = a * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
+  const X0 = Math.floor(gx(bb[0])), X1 = Math.floor(gx(bb[2])), Y0 = Math.floor(gy(bb[3])), Y1 = Math.floor(gy(bb[1])), pend = [];
+  for (let x = X0; x <= X1; x++) for (let y = Y0; y <= Y1; y++) pend.push(telha(z, x, y).then(t => [x, y, t]));
+  const T = await Promise.all(pend), M = {}; T.forEach(t => M[t[0] + ',' + t[1]] = t[2]); const S = T[0][2].w;
+  const alt = (px, py) => { const tx = Math.floor(px / S), ty = Math.floor(py / S), t = M[tx + ',' + ty]; if (!t) return null; const i = ((py - ty * S) * S + (px - tx * S)) * 4, d = t.d; return d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768; };
+  const R = { min: 1e9, max: -1e9, d: [], a: [] };
+  A.pts.forEach(p => {
+    const px = Math.floor(gx(p[0]) * S), py = Math.floor(gy(p[1]) * S), e = alt(px, py); if (e === null) return;
+    R.min = Math.min(R.min, e); R.max = Math.max(R.max, e);
+    const mp = 40075016.686 * Math.cos(p[1] * Math.PI / 180) / (2 ** z * S), K = Math.max(1, Math.round(10 / mp)), m = K * mp, v = [];
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = alt(px + i * K, py + j * K); v.push(q === null ? e : q); }
+    const dx = ((v[2] + 2 * v[5] + v[8]) - (v[0] + 2 * v[3] + v[6])) / (8 * m), dy = ((v[6] + 2 * v[7] + v[8]) - (v[0] + 2 * v[1] + v[2])) / (8 * m), s = Math.sqrt(dx * dx + dy * dy);
+    R.d.push(100 * s); R.a.push(s < 0.02 ? null : (Math.atan2(-dx, dy) * 180 / Math.PI + 360) % 360);
+  });
+  if (!R.d.length) throw new Error('sem relevo');
+  const cls = [['Plano, até 5 %', 0, '#C9CFBC'], ['Suave, 5 a 15 %', 0, '#A9B88A'], ['Forte, 15 a 25 %', 0, '#64703F'], ['Muito forte, mais de 25 %', 0, '#e8c15a']];
+  R.d.forEach(d => cls[d < 5 ? 0 : d < 15 ? 1 : d < 25 ? 2 : 3][1]++); cls.forEach(c => c[1] = Math.round(100 * c[1] / R.d.length));
+  const ex = { N: 0, E: 0, S: 0, O: 0 }; R.a.forEach(a => { if (a === null) return; ex[a < 45 || a >= 315 ? 'N' : a < 135 ? 'E' : a < 225 ? 'S' : 'O']++; }); const tot = ex.N + ex.E + ex.S + ex.O || 1;
+  const dm = R.d.reduce((s, x) => s + x, 0) / R.d.length;
+  return '<dl class="lista"><dt>Altitude</dt><dd>' + Math.round(R.min) + ' a ' + Math.round(R.max) + ' m</dd><dt>Declive médio</dt><dd>' + dm.toFixed(0) + ' %</dd><dt>Exposição</dt><dd>' + ['N', 'E', 'S', 'O'].map(k => k + ' ' + Math.round(100 * ex[k] / tot) + ' %').join(' · ') + '</dd></dl><div style="margin-top:10px">' + barras(cls.filter(c => c[1] > 0)) + '</div>';
+}
+function aneis(fs) { const r = []; fs.forEach(f => { const g = f.geometry, P = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []; P.forEach(pl => pl.forEach(a => { const k = Math.max(1, Math.ceil(a.length / 300)), s = a.filter((_, i) => i % k === 0); s.push(a[a.length - 1]); r.push(s); })); }); return r; }
+async function consulta(base, camada, fs, campos) {
+  const b = new URLSearchParams({ geometry: JSON.stringify({ rings: aneis(fs), spatialReference: { wkid: 4326 } }), geometryType: 'esriGeometryPolygon', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outFields: campos || '*', returnGeometry: 'false', f: 'json' });
+  const r = await fetch(base + '/' + camada + '/query', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: b }); const j = await r.json(); if (j.error) throw j.error; return (j.features || []).map(f => f.attributes);
+}
+async function condicionantes(fs) {
+  const L = [
+    ['Rede Natura 2000 · ZEC', consulta(ICNF + 'RN2000/MapServer', 1, fs, 'site_name,site_code'), a => a.site_name + ' (' + a.site_code + ')'],
+    ['Rede Natura 2000 · ZPE', consulta(ICNF + 'RN2000/MapServer', 0, fs, 'site_name,site_code'), a => a.site_name + ' (' + a.site_code + ')'],
+    ['Área protegida', consulta(ICNF + 'RNAP/MapServer', 0, fs, 'nome_ap,classifica'), a => a.classifica + ' ' + a.nome_ap],
+    ['Zona adjacente (cheias)', consulta(APA + 'SNIAmb/ZonasAdjacentes_PubDR/MapServer', 0, fs), () => 'abrangido'],
+    ['Linhas de água', consulta(APA + 'SNIAmb/RdHidrografica_GeoCodificada/MapServer', 0, fs, 'streamorder_order'), null]
+  ];
+  const R = await Promise.all(L.map(l => l[1].then(r => r, () => null)));
+  return '<dl class="lista">' + R.map((r, i) => {
+    let v; if (r === null) v = '<span class="espera">sem resposta do serviço</span>';
+    else if (!r.length) v = i === 4 ? 'nenhuma cartografada' : 'não';
+    else if (i === 4) v = r.length + (r.length > 1 ? ' troços' : ' troço') + ', ordem de Strahler até ' + Math.max(...r.map(a => +a.streamorder_order || 0));
+    else { const n = [...new Set(r.map(L[i][2]).filter(Boolean))]; v = esc(n.join('; ')); }
+    return '<dt>' + L[i][0] + '</dt><dd>' + v + '</dd>';
+  }).join('') + '</dl>';
+}
+
+// ---------- fluxo ----------
+const espera = ms => new Promise(r => setTimeout(r, ms));
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault(); const url = $('#u').value.trim(); if (!url) return;
+  $('#err').hidden = true; $('#res').className = 'res'; $('#res').innerHTML = ''; $('#prog').className = 'prog on'; $('#go').disabled = true;
+  LIS.forEach(li => li.querySelector('small').textContent = ''); passo(0);
+  try { await correr(url); } catch (x) { $('#err').textContent = x.message || 'Algo falhou.'; $('#err').hidden = false; }
+  $('#go').disabled = false;
+});
+async function correr(url) {
+  const r = await fetch('/api/anuncio?url=' + encodeURIComponent(url)); const d = await r.json();
+  if (!r.ok) { passo(0, '', true); throw new Error(d.erro || 'Não foi possível ler o anúncio.'); }
+  passo(1, (d.ha != null ? fmt(d.ha) + ' ha' : 'sem área') + (d.concelho ? ' · ' + d.concelho : ''));
+  if (d.urbano) return mostrar(d, null, 'Este anúncio parece ser de um imóvel urbano. A Extrema trabalha só com terra rural.', 'baixo');
+  let F; try { F = await escolherFreguesias(d); } catch (x) { passo(1, 'o serviço de freguesias da DGT não respondeu', true); return mostrar(d, null, 'Não foi possível consultar as freguesias na DGT. Tente de novo daqui a pouco.', 'baixo'); }
+  if (!F.lista.length) { passo(1, 'local não reconhecido', true); return mostrar(d, null, 'O anúncio não diz a freguesia nem o concelho de forma reconhecível. Sem isso não dá para procurar no cadastro.', 'baixo'); }
+  passo(2, F.lista.map(f => f.n).slice(0, 3).join(', ') + (F.lista.length > 3 ? ' e mais ' + (F.lista.length - 3) : '') + (F.como === 'concelho' ? ' (concelho inteiro)' : ''));
+  let P; try { P = await predios(F.lista.map(f => f.c), n => notaPasso(2, fmt(n, 0) + ' prédios')); } catch (x) { passo(2, 'o cadastro da DGT não respondeu', true); return mostrar(d, null, 'O serviço do cadastro da DGT não respondeu. Tente de novo.', 'baixo'); }
+  P = P.filter(f => f.geometry);
+  if (!P.length) { passo(2, 'sem cadastro geométrico', true); return mostrar(d, null, 'Esta zona não tem cadastro geométrico da DGT. Fica para a equipa, pelo BUPi e pelas fotografias.', 'medio'); }
+  passo(3, fmt(P.length, 0) + ' prédios lidos');
+  if (d.ha == null) return mostrar(d, null, 'O anúncio não diz a área, por isso não dá para somar prédios. A equipa pode procurar pelas fotografias.', 'medio');
+  await espera(30);
+  const viz = vizinhos(P), C = combinacoes(P, viz, d.ha, d.artigos);
+  const L = C.lista;
+  passo(4, L.length ? L.length + (L.length === 1 ? ' hipótese' : ' hipóteses') : 'nenhuma combinação bate com a área');
+  if (!L.length) return mostrar(d, { P, L, F }, 'Nenhum conjunto de prédios contíguos soma ' + fmt(d.ha) + ' ha nesta zona. A área do anúncio pode ser a da matriz, ou o prédio estar noutra freguesia. Fica para a equipa.', 'medio');
+  const melhor = L[0], fs = melhor.ids.map(i => P[i]);
+  const unico = L.length === 1 || (L[1].desvio - melhor.desvio > 0.02);
+  const est = unico
+    ? 'Encontrámos um conjunto de ' + melhor.ids.length + (melhor.ids.length > 1 ? ' prédios contíguos' : ' prédio') + ' com ' + fmt(melhor.soma) + ' ha, a área do anúncio. Falta confirmar pelas fotografias.'
+    : 'Há ' + L.length + ' conjuntos de prédios que batem com a área. A ficha abaixo é do mais provável; a confirmação pelas fotografias escolhe entre eles.';
+  mostrar(d, { P, L, F, fs }, est, unico ? 'alto' : 'medio');
+  const A = amostras(fs, 1200);
+  const ok = (sel, p) => p.then(h => { const el = $(sel); if (el) el.innerHTML = h; }, () => { const el = $(sel); if (el) el.innerHTML = '<span class="espera">a fonte não respondeu</span>'; });
+  await Promise.all([ok('#t-cos', cos(A)), ok('#t-rel', relevo(A)), ok('#t-cond', condicionantes(fs))]);
+  passo(5); notaPasso(4, '');
+}
+function mostrar(d, c, est, cls) {
+  const ag = esc(d.agencia) + (d.ref ? ' · Ref. ' + esc(d.ref) : '');
+  const nums = [
+    d.ha != null ? '<b>' + fmt(d.ha) + ' ha</b><span>Área anunciada</span>' : null,
+    c && c.fs ? '<b>' + fmt(c.L[0].soma) + ' ha</b><span>Área no cadastro</span>' : null,
+    d.preco ? '<b>' + fmt(d.preco, 0) + ' €</b><span>Preço</span>' : null,
+    d.ha && d.preco ? '<b>' + fmt(Math.round(d.preco / d.ha), 0) + ' €/ha</b><span>Preço por hectare</span>' : null,
+    d.concelho ? '<b>' + esc(d.concelho) + '</b><span>Concelho</span>' : null
+  ].filter(Boolean).map(x => '<div>' + x + '</div>').join('');
+  let h = '<div class="estado ' + cls + '">' + esc(est) + '</div>';
+  h += '<article class="ficha"><h2>' + esc(d.titulo || 'Propriedade') + '</h2><p class="ag">' + ag + '</p><div class="nums">' + nums + '</div>' +
+    (d.pistas && d.pistas.length ? '<div class="etq">' + d.pistas.map(p => '<span>' + esc(p) + '</span>').join('') + '</div>' : '') +
+    (d.resumo ? '<div class="resumo" id="rs">' + esc(d.resumo) + '</div><button class="mais" id="rm" type="button">Ler mais</button>' : '') + '</article>';
+  if (c && c.fs) {
+    h += '<article class="ficha"><h2>O terreno</h2><p class="ag">' + c.fs.length + (c.fs.length > 1 ? ' prédios' : ' prédio') + ' · ' + fmt(c.L[0].soma) + ' ha</p>' +
+      '<h3>Ocupação do solo</h3><div id="t-cos" class="espera">a ler…</div>' +
+      '<h3>Relevo</h3><div id="t-rel" class="espera">a ler…</div>' +
+      '<h3>Condicionantes</h3><div id="t-cond" class="espera">a ler…</div>' +
+      '<p class="nota">Fontes: cadastro predial e COS2023 da DGT; relevo sobre LiDAR da DGT; Rede Natura e áreas protegidas do ICNF; cheias e rede hidrográfica da Agência Portuguesa do Ambiente. Valores por amostragem; não substituem a certidão matricial nem o registo predial.</p></article>';
+  }
+  if (c && c.L && c.L.length) {
+    h += '<details class="equipa"><summary>Para a equipa: ' + c.L.length + (c.L.length > 1 ? ' hipóteses' : ' hipótese') + ' no cadastro</summary><table><tr><th>#</th><th>Prédios</th><th>Área</th><th>Desvio</th></tr>' +
+      c.L.slice(0, 8).map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + x.ids.map(j => esc(c.P[j].properties.label)).join('<br>') + '</td><td class="n">' + fmt(x.soma) + ' ha</td><td class="n">' + fmt(100 * x.desvio, 1) + ' %</td></tr>').join('') + '</table></details>';
+  }
+  h += '<div class="prod">' +
+    '<article><h3>Planta de localização</h3><p>Os prédios desta propriedade no cadastro, com o grau de certeza e o sítio de cada fotografia do anúncio.</p><a class="b" href="' + mail('Planta de localização', d, c) + '">Pedir à equipa</a></article>' +
+    '<article><h3>Leitura territorial</h3><p>O que o terreno tem e o que pode dar: água, relevo, solo, vegetação e condicionantes, explicado em linguagem simples.</p><a class="b" href="' + mail('Leitura territorial', d, c) + '">Pedir à equipa</a></article>' +
+    '<article><h3>Base cartográfica</h3><p>O relevo ao pormenor, a partir do LiDAR: linhas de água, cumeadas, declives e curvas de nível, pronto para desenhar.</p><a class="b" href="' + mail('Base cartográfica', d, c) + '">Pedir à equipa</a></article></div>';
+  $('#res').innerHTML = h; $('#res').className = 'res on';
+  const rm = $('#rm'); if (rm) rm.onclick = () => { $('#rs').classList.toggle('aberto'); rm.textContent = $('#rs').classList.contains('aberto') ? 'Ler menos' : 'Ler mais'; };
+}
+function mail(prod, d, c) {
+  const refs = c && c.fs ? c.fs.map(f => f.properties.label).join(', ') : '';
+  return 'mailto:nuno@regenerativo.pt?subject=' + encodeURIComponent('Extrema · ' + prod + ' · ' + (d.titulo || '')) + '&body=' + encodeURIComponent('Anúncio: ' + $('#u').value + '\nConcelho: ' + (d.concelho || '?') + '\nFreguesia: ' + (d.freguesia || '?') + '\nÁrea: ' + (d.ha ?? '?') + ' ha\n' + (refs ? 'Prédios prováveis: ' + refs + '\n' : ''));
+}
+}
+</script>
+</body>
+</html>
