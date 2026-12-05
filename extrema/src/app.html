@@ -97,7 +97,11 @@ function passo(n, nota, falhou) {
   $('#bar').style.width = Math.min(100, n * 20) + '%';
 }
 function notaPasso(n, t) { if (LIS[n]) LIS[n].querySelector('small').textContent = t; }
-async function jget(u) { const r = await fetch(u); if (!r.ok) throw new Error('DGT respondeu ' + r.status); return r.json(); }
+async function jget(u, t) {
+  t = t || 0;
+  try { const r = await fetch(u); if (r.status === 429 || r.status >= 500) throw new Error('DGT ' + r.status); if (!r.ok) throw Object.assign(new Error('DGT respondeu ' + r.status), { fim: 1 }); return await r.json(); }
+  catch (e) { if (e.fim || t >= 5) throw e; await new Promise(r => setTimeout(r, 400 * 2 ** t)); return jget(u, t + 1); }
+}
 function norm(s) {
   return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ').replace(/\b(e|de|do|da|dos|das|uniao|freguesias|freguesia|uf|s|n|sra|senhora|nossa)\b/g, ' ').replace(/\s+/g, ' ').trim();
@@ -112,7 +116,7 @@ async function todasFreguesias() {
   const j0 = await jget(base + 0), tot = j0.numberMatched || 3100, pags = [];
   for (let off = 100; off < tot; off += 100) pags.push(off);
   const out = [...(j0.features || [])];
-  for (let i = 0; i < pags.length; i += 8) { const R = await Promise.all(pags.slice(i, i + 8).map(o => jget(base + o))); R.forEach(j => out.push(...(j.features || []))); }
+  for (let i = 0; i < pags.length; i += 4) { const R = await Promise.all(pags.slice(i, i + 4).map(o => jget(base + o))); R.forEach(j => out.push(...(j.features || []))); }
   FREGS = out.map(f => ({ n: f.properties.freguesia, m: f.properties.municipio, c: f.properties.dtmnfr, ha: f.properties.area_ha }));
   try { sessionStorage.setItem('ext_fregs3', JSON.stringify(FREGS)); } catch (e) {}
   return FREGS;
@@ -147,7 +151,7 @@ async function predios(cods, cb) {
     const j0 = await jget(base + 0); out.push(...(j0.features || [])); cb(out.length);
     const tot = Math.min(j0.numberMatched || 0, 6000), pags = [];
     for (let off = 100; off < tot; off += 100) pags.push(off);
-    for (let i = 0; i < pags.length; i += 6) { const R = await Promise.all(pags.slice(i, i + 6).map(o => jget(base + o))); R.forEach(j => out.push(...(j.features || []))); cb(out.length); }
+    for (let i = 0; i < pags.length; i += 4) { const R = await Promise.all(pags.slice(i, i + 4).map(o => jget(base + o))); R.forEach(j => out.push(...(j.features || []))); cb(out.length); }
   }
   return out;
 }
