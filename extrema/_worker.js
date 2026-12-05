@@ -64,7 +64,7 @@ const PISTAS = [
 ];
 function limpar(html) {
   return html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, ' ')
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d|dt|dd|tr|td|th|label)>/gi, '\n').replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&#039;/g, "'").replace(/&quot;/g, '"')
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
 }
@@ -138,6 +138,19 @@ async function lerAnuncio(url) {
   if (!concelho && ld && ld._local && ld._local[0]) { concelho = ld._local[0]; freguesia = ld._local[1] || ''; }
   const ad = ld && (ld.address || (ld.about && ld.about.address) || (ld.itemOffered && ld.itemOffered.address));
   if (!concelho && ad) { concelho = ad.addressLocality || ad.addressRegion || ''; freguesia = ad.streetAddress || ''; }
+  if (!concelho || !freguesia) {
+    const rot = re => { const m = T().match(re); return m ? m[1].trim().replace(/\s+/g, ' ') : ''; };
+    const c = rot(/\n\s*(?:Concelho|Município|Municipality)\s*:?\s*\n?\s*([A-ZÀ-Ý][^\n]{1,60})\n/);
+    const f = rot(/\n\s*(?:Freguesia|Parish)\s*:?\s*\n?\s*([A-ZÀ-Ý][^\n]{1,90})\n/);
+    if (c && !concelho) concelho = c;
+    if (f && !freguesia) freguesia = f;
+  }
+  if (!concelho) {
+    const d = (desc || '').match(/freguesia(?: e concelho)? de ([A-ZÀ-Ý][\wÀ-ÿ' -]{2,50}?)(?:,| no | do | distrito|\.)/i);
+    const k = (desc || '').match(/concelho de ([A-ZÀ-Ý][\wÀ-ÿ' -]{2,40}?)(?:,| no | do | distrito|\.)/i);
+    if (k) concelho = k[1].trim();
+    if (d) freguesia = d[1].trim();
+  }
   if (!concelho) {
     const g = T().match(/\n\s*([A-ZÀ-Ý][\wÀ-ÿ' .-]{2,40}?)\s*>\s*([A-ZÀ-Ý][^\n>]{2,90})\n/);
     if (g) { concelho = g[1].trim(); freguesia = g[2].trim(); }
@@ -151,6 +164,10 @@ async function lerAnuncio(url) {
     if (m2) { const n = num(m2[1]); if (n >= 1000) ha = Math.round(n / 100) / 100; }
   }
   if (!ha && ld && ld._ha) ha = ld._ha;
+  if (!ha) {
+    const m = T().match(/\n\s*Área(?: do)? (?:Terreno|Total|Bruta do Terreno|de Terreno)\s*:?\s*\n?\s*([\d.,\s]+)\s*(ha|hectares?|m2|m²)/i);
+    if (m) { const n = num(m[1]); ha = /h/i.test(m[2]) ? n : (n >= 500 ? Math.round(n / 100) / 100 : null); }
+  }
   if (ha && ha > 20000) ha = null;
   const of = ld && (Array.isArray(ld.offers) ? ld.offers[0] : ld.offers);
   let preco = of && of.price ? +of.price : null;
@@ -221,7 +238,7 @@ const APP = `<!DOCTYPE html><html lang="pt-PT"><head><meta charset="utf-8"><meta
 <form class="busca" id="f"><input id="u" type="url" placeholder="Cole aqui o link do anúncio" required autocomplete="off"><button id="go" type="submit">Procurar</button></form>
 <p class="erro" id="err" hidden></p>
 <section class="prog" id="prog" aria-live="polite"><div class="barra"><i id="bar"></i></div>
-<ol class="passos" id="passos"><li>A ler o anúncio</li><li>A identificar a freguesia e a área</li><li>A cruzar com o cadastro</li><li>A preparar a ficha</li></ol></section>
+<ol class="passos" id="passos"><li>A ler o anúncio</li><li>A identificar a freguesia e a área</li><li>Cadastro: em construção</li><li>A preparar a ficha</li></ol></section>
 <section class="res" id="res"></section>
 <div class="pe"><span>IPR · Instituto de Planeamento Regenerativo</span><a href="/sair">Sair</a></div>
 </main>
@@ -235,7 +252,7 @@ $('#f').addEventListener('submit',async e=>{e.preventDefault();const url=$('#u')
  $('#err').hidden=true;$('#res').className='res';$('#res').innerHTML='';$('#prog').className='prog on';$('#go').disabled=true;passo(0);
  let d;try{const r=await fetch('/api/anuncio?url='+encodeURIComponent(url));d=await r.json();if(!r.ok)throw new Error(d.erro||'Erro.');}
  catch(x){$('#err').textContent=x.message||'Não foi possível ler o anúncio.';$('#err').hidden=false;$('#prog').className='prog';$('#go').disabled=false;return}
- passo(1);await espera(700);passo(2);await espera(1200);passo(3);await espera(700);passo(4);
+ passo(1);await espera(500);passo(2);await espera(500);LIS[2].className='';LIS[2].style.opacity='.55';passo(3);LIS[2].className='';await espera(400);passo(4);LIS[2].className='';
  mostrar(d);$('#go').disabled=false});
 function mostrar(d){
  let est,cls;
