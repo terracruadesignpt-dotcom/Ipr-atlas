@@ -63,6 +63,13 @@ html,body{margin:0;height:100%;background:var(--esc);color:var(--papel);font:15p
   #folha .barras i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #folha .rodape{font-size:8pt;color:#64703F;border-top:1px solid #C9CFBC;margin-top:6mm;padding-top:2mm}
 }
+.conta{margin-left:auto;background:rgba(20,32,15,.92);border:1px solid var(--musgo);border-radius:10px;height:52px;display:flex;align-items:center;padding:0 6px}
+.conta button{background:none;border:1px solid var(--verde);color:var(--papel);font:inherit;font-size:14px;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+.conta span{font-size:13px;color:var(--salva);padding:0 8px;white-space:nowrap;max-width:22vw;overflow:hidden;text-overflow:ellipsis}
+.marca img{max-height:30px;max-width:180px;object-fit:contain;display:block;margin-bottom:2px}
+.camadas h4{margin:8px 0 2px;font-size:12px;color:var(--salva);font-weight:600}
+.camadas .org{max-height:40vh;overflow:auto}
+.camadas i.cor{display:inline-block;width:10px;height:10px;border-radius:2px}
 .espera{color:var(--nevoa);font-size:13px}
 .medida{position:absolute;right:10px;bottom:28px;z-index:5;font:12px ui-monospace,Menlo,monospace;color:var(--salva);background:rgba(20,32,15,.8);padding:4px 8px;border-radius:6px}
 @media (max-width:700px){.marca{min-width:0}.marca b{font-size:15px;max-width:30vw}.pesq{height:46px}.ferr{position:absolute;top:62px;left:0;height:auto}.painel{top:auto;bottom:70px;right:10px;left:10px;width:auto;max-height:45%}.fundos{bottom:24px;left:10px;right:10px;justify-content:space-between}.fundos button{padding:8px 8px;min-height:40px}.camadas{bottom:84px}.ferr button{width:44px;height:44px}.painel{bottom:132px}}
@@ -82,6 +89,7 @@ html,body{margin:0;height:100%;background:var(--esc);color:var(--papel);font:15p
     <button data-f="cadastro" aria-pressed="false" title="Cadastro: um toque, um prédio"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 12h9v7"/><circle cx="13" cy="12" r="1.8" fill="currentColor"/></svg></button>
     <button data-f="medir" aria-pressed="false" title="Medir distância"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg></button>
   </div>
+  <div class="conta" id="conta"><button id="entrar" type="button">Entrar</button></div>
 </div>
 <div class="lista" id="lista" role="listbox"></div>
 
@@ -99,6 +107,7 @@ html,body{margin:0;height:100%;background:var(--esc);color:var(--papel);font:15p
   <label><input type="checkbox" data-cam="ran"> RAN</label>
   <label><input type="checkbox" data-cam="pir"> Perigosidade de incêndio</label>
   <label><input type="checkbox" data-cam="freg"> Freguesias</label>
+  <div class="org" id="cam-org"></div>
 </div>
 
 <section class="painel" id="painel" aria-live="polite"></section>
@@ -114,7 +123,7 @@ var T0=performance.now();
 var $=function(s){return document.querySelector(s)};
 // Organização: ?org=Nome. No Atlas a sério vem da Conta IPR.
 var org=new URLSearchParams(location.search).get("org");
-if(org){$("#marca-nome").textContent=org;$("#marca-sub").textContent="IPR Atlas";document.title=org+" · IPR Atlas";}
+if(org&&!ler("ipr_f")){$("#marca-nome").textContent=org;$("#marca-sub").textContent="IPR Atlas";document.title=org+" · IPR Atlas";}
 
 var WMS=function(base,layer,fmt){return base+"?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS="+layer+"&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT="+(fmt||"image/jpeg");};
 var FUNDOS={
@@ -305,6 +314,89 @@ function abrirDoEndereco(){
   });
 }
 map.once("load",abrirDoEndereco);
+
+// ---------- Conta IPR (OpenID Connect do site, cliente público ipr-atlas com PKCE; m121310) ----------
+var SITE="https://terracruadesign.pt/wp-json/tcd/v1/", VOLTA=location.origin+"/";
+function b64u(a){return btoa(String.fromCharCode.apply(null,new Uint8Array(a))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function guardar(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
+function ler(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
+function entrar(silencioso){
+  var v=b64u(crypto.getRandomValues(new Uint8Array(32)));
+  crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)).then(function(d){
+    guardar("ipr_v",v); guardar("ipr_volta",location.search);
+    var q={client_id:"ipr-atlas",redirect_uri:VOLTA,response_type:"code",scope:"openid",code_challenge:b64u(d),code_challenge_method:"S256",state:"a"};
+    if(silencioso) q.prompt="none";
+    location.href=SITE+"oidc/autorizar?"+new URLSearchParams(q);
+  });
+}
+function ficha(){var f=ler("ipr_f"),t=+ler("ipr_ft")||0; return f&&Date.now()<t?f:null;}
+function pedir(rota){
+  var f=ficha(); if(!f) return Promise.reject("sem ficha");
+  return fetch(SITE+rota,{headers:{Authorization:"Bearer "+f}}).then(function(r){if(r.status===401){guardar("ipr_f","");throw "expirou";}if(!r.ok)throw r.status;return r.json();});
+}
+function regressoDoSite(){
+  var q=new URLSearchParams(location.search), code=q.get("code"), erro=q.get("error");
+  if(!code&&!erro) return Promise.resolve();
+  var antes=ler("ipr_volta")||""; history.replaceState(null,"",location.pathname+antes);
+  if(erro){ if(erro!=="login_required") aviso("Não foi possível entrar: "+erro); return Promise.resolve(); }
+  return fetch(SITE+"oidc/ficha",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code:code,redirect_uri:VOLTA,client_id:"ipr-atlas",code_verifier:ler("ipr_v")||""})})
+    .then(function(r){return r.json()}).then(function(j){
+      if(!j.access_token){aviso("Não foi possível entrar.");return;}
+      guardar("ipr_f",j.access_token); guardar("ipr_ft",String(Date.now()+((j.expires_in||600)-30)*1000));
+    });
+}
+var EU=null, ORG=null;
+function mostrarConta(){
+  var c=$("#conta"); c.textContent="";
+  if(!EU){var b=document.createElement("button");b.type="button";b.textContent="Entrar";b.onclick=function(){entrar(false)};c.appendChild(b);return;}
+  var s=document.createElement("span"); s.textContent=EU.conta.nome; c.appendChild(s);
+}
+function mostrarOrg(o){
+  ORG=o; var nome=$("#marca-nome"), sub=$("#marca-sub"), m=$("#marca");
+  var velho=m.querySelector("img"); if(velho) velho.remove();
+  if(!o){return;}
+  nome.textContent=o.nome; sub.textContent="IPR Atlas"; document.title=o.nome+" · IPR Atlas";
+  var src=o.marca&&(o.marca.svg||o.marca.img);
+  if(src&&/^https:\/\/terracruadesign\.pt\/wp-content\/uploads\/tcd-marca\//.test(src)){var i=document.createElement("img");i.src=src;i.alt="";i.onerror=function(){i.remove()};m.insertBefore(i,nome);}
+  var cx=(o.perfil&&o.perfil.abrir)||o.caixa;
+  if(cx&&cx.length===4&&!new URLSearchParams(location.search).get("p")) map.fitBounds([[cx[0],cx[1]],[cx[2],cx[3]]],{padding:40,duration:0});
+}
+function camadasDaOrg(){
+  pedir("org/camadas").then(function(j){
+    var box=$("#cam-org"); box.textContent=""; if(!j.camadas||!j.camadas.length) return;
+    var h=document.createElement("h4"); h.textContent=j.org&&j.org.nome||"Organização"; box.appendChild(h);
+    var porGrupo={}; (j.grupos||[]).forEach(function(g){porGrupo[g.id]=g});
+    j.camadas.forEach(function(c){
+      var l=document.createElement("label"), cb=document.createElement("input"), cor=document.createElement("i"), tx=document.createElement("span");
+      cb.type="checkbox"; cor.className="cor"; cor.style.background=/^#[0-9a-f]{6}$/i.test(c.cor)?c.cor:"#94BE39"; tx.textContent=c.nome;
+      l.appendChild(cb); l.appendChild(cor); l.appendChild(tx); box.appendChild(l);
+      var id="org-"+(+c.id), carregada=false;
+      cb.onchange=function(){
+        if(carregada){["-f","-l","-p"].forEach(function(s){if(map.getLayer(id+s))map.setLayoutProperty(id+s,"visibility",cb.checked?"visible":"none")});return;}
+        if(!cb.checked) return;
+        pedir("org/camada/"+(+c.id)).then(function(gj){
+          carregada=true; var k=cor.style.background;
+          map.addSource(id,{type:"geojson",data:gj});
+          map.addLayer({id:id+"-f",type:"fill",source:id,filter:["==","$type","Polygon"],paint:{"fill-color":k,"fill-opacity":.25}},"sel-f");
+          map.addLayer({id:id+"-l",type:"line",source:id,filter:["!=","$type","Point"],paint:{"line-color":k,"line-width":2}},"sel-f");
+          map.addLayer({id:id+"-p",type:"circle",source:id,filter:["==","$type","Point"],paint:{"circle-color":k,"circle-radius":5,"circle-stroke-color":"#14200F","circle-stroke-width":1}},"sel-f");
+        }).catch(function(e){cb.checked=false;aviso(e==="expirou"||e==="sem ficha"?"A sessão expirou. Carregue em Entrar.":"Esta camada não abriu.");if(e==="expirou"){EU=null;mostrarConta();}});
+      };
+    });
+    if(ORG&&ORG.perfil&&ORG.perfil.ligar_org) box.querySelectorAll("input").forEach(function(cb){cb.checked=true;cb.onchange()});
+  }).catch(function(){});
+}
+map.once("load",function(){
+  regressoDoSite().then(function(){
+    mostrarConta();
+    if(!ficha()) return;
+    pedir("atlas-novo/eu").then(function(j){
+      EU=j; mostrarConta();
+      var o=(j.organizacoes||[]).filter(function(x){return x.id===j.activa})[0]||(j.organizacoes||[])[0]||null;
+      mostrarOrg(o); camadasDaOrg();
+    }).catch(function(){EU=null;mostrarConta();});
+  });
+});
 
 // ---------- Ficha do terreno: amostragem dentro dos prédios ----------
 var fichaN=0;
