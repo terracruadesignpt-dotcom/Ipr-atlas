@@ -329,9 +329,9 @@ function entrar(silencioso){
     location.href=SITE+"oidc/autorizar?"+new URLSearchParams(q);
   });
 }
-function ficha(){var f=ler("ipr_f"),t=+ler("ipr_ft")||0; return f&&Date.now()<t?f:null;}
+function fichaAcesso(){var f=ler("ipr_f"),t=+ler("ipr_ft")||0; return f&&Date.now()<t?f:null;}
 function pedir(rota){
-  var f=ficha(); if(!f) return Promise.reject("sem ficha");
+  var f=fichaAcesso(); if(!f) return Promise.reject("sem ficha");
   return fetch(SITE+rota,{headers:{Authorization:"Bearer "+f}}).then(function(r){if(r.status===401){guardar("ipr_f","");throw "expirou";}if(!r.ok)throw r.status;return r.json();});
 }
 function regressoDoSite(){
@@ -389,7 +389,7 @@ function camadasDaOrg(){
 map.once("load",function(){
   regressoDoSite().then(function(){
     mostrarConta();
-    if(!ficha()) return;
+    if(!fichaAcesso()) return;
     pedir("atlas-novo/eu").then(function(j){
       EU=j; mostrarConta();
       var o=(j.organizacoes||[]).filter(function(x){return x.id===j.activa})[0]||(j.organizacoes||[])[0]||null;
