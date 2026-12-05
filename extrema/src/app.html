@@ -303,6 +303,8 @@ async function correr(url) {
   P = P.filter(f => f.geometry);
   if (!P.length) { passo(2, 'sem cadastro geométrico', true); return mostrar(d, null, 'Esta zona não tem cadastro geométrico da DGT. Fica para a equipa, pelo BUPi e pelas fotografias.', 'medio'); }
   passo(3, fmt(P.length, 0) + ' prédios lidos');
+  const haCad = P.reduce((t, f) => t + (f.properties.areavalue || 0), 0) / 1e4;
+  if (d.ha != null && (haCad < d.ha * 1.5 || P.length < 40)) return mostrar(d, null, 'O cadastro geométrico da DGT só tem ' + fmt(P.length, 0) + ' prédios nesta zona (' + fmt(haCad, 0) + ' ha), menos do que é preciso para ' + fmt(d.ha) + ' ha. O resto do território não está nesse cadastro; fica para a equipa, pelo BUPi e pelas fotografias.', 'medio');
   if (d.ha == null) return mostrar(d, null, 'O anúncio não diz a área, por isso não dá para somar prédios. A equipa pode procurar pelas fotografias.', 'medio');
   await espera(30);
   const viz = vizinhos(P); let C = combinacoes(P, viz, d.ha, d.artigos, 0.025);
@@ -322,16 +324,20 @@ async function correr(url) {
   passo(4,L.length ? L.length + (L.length === 1 ? ' hipótese' : ' hipóteses') : 'nenhuma combinação bate com a área');
   const pequenos = P.filter(f => (f.properties.areavalue || 0) < 20000).length / P.length > 0.7;
   if (!L.length) return mostrar(d, { P, L, F }, pequenos ? 'Nesta zona os prédios são pequenos e a área de ' + fmt(d.ha) + ' ha junta muitos deles: a soma automática não chega. Fica para a equipa, pelas fotografias.' : 'Nenhum conjunto de prédios contíguos soma ' + fmt(d.ha) + ' ha nesta zona. A área do anúncio pode ser a da matriz, ou o prédio estar noutra freguesia. Fica para a equipa.', 'medio');
-  const melhor = L[0], fs = melhor.ids.map(i => P[i]);
+  const melhor = L[0];
+  const amb = L.length > 10 && (perto === 0 || perto > 10);
+  const fs = amb ? [...new Set(L.slice(0, 10).flatMap(h => h.ids))].map(i => P[i]) : melhor.ids.map(i => P[i]);
   const unico = L.length === 1 || perto === 1 || (!perto && L[1].ids.length > melhor.ids.length && melhor.desvio < 0.01);
-  const est = perto === 1 && L.length > 1
+  const est = amb
+    ? 'A área do anúncio bate com ' + fmt(L.length, 0) + ' conjuntos de prédios nesta freguesia e o anúncio não traz pistas para escolher entre eles. A ficha abaixo descreve a zona onde estão os mais prováveis; o sítio exacto fecha-o a equipa pelas fotografias.'
+    : perto === 1 && L.length > 1
     ? 'Entre ' + L.length + ' conjuntos que batem com a área, só um fica junto ao ponto marcado no anúncio: ' + melhor.ids.length + (melhor.ids.length > 1 ? ' prédios contíguos' : ' prédio') + ' com ' + fmt(melhor.soma) + ' ha. Falta confirmar pelas fotografias.'
     : perto > 1
     ? 'Há ' + perto + ' conjuntos de prédios junto ao ponto do anúncio que batem com a área. A ficha abaixo é do mais provável; a confirmação pelas fotografias escolhe entre eles.'
     : unico
     ?'Encontrámos um conjunto de ' + melhor.ids.length + (melhor.ids.length > 1 ? ' prédios contíguos' : ' prédio') + ' com ' + fmt(melhor.soma) + ' ha, a área do anúncio. Falta confirmar pelas fotografias.'
     : 'Há ' + L.length + ' conjuntos de prédios que batem com a área. A ficha abaixo é do mais provável; a confirmação pelas fotografias escolhe entre eles.';
-  mostrar(d, { P, L, F, fs }, est, unico ? 'alto' : 'medio');
+  mostrar(d, { P, L, F, fs, amb }, est, amb ? 'baixo' : unico ? 'alto' : 'medio');
   const A = amostras(fs, 1200);
   const ok = (sel, p) => p.then(h => { const el = $(sel); if (el) el.innerHTML = h; }, () => { const el = $(sel); if (el) el.innerHTML = '<span class="espera">a fonte não respondeu</span>'; });
   await Promise.all([ok('#t-cos', cos(A)), ok('#t-rel', relevo(A)), ok('#t-cond', condicionantes(fs))]);
@@ -341,7 +347,7 @@ function mostrar(d, c, est, cls) {
   const ag = esc(d.agencia) + (d.ref ? ' · Ref. ' + esc(d.ref) : '');
   const nums = [
     d.ha != null ? '<b>' + fmt(d.ha) + ' ha</b><span>Área anunciada</span>' : null,
-    c && c.fs ? '<b>' + fmt(c.L[0].soma) + ' ha</b><span>Área no cadastro</span>' : null,
+    c && c.fs && !c.amb ? '<b>' + fmt(c.L[0].soma) + ' ha</b><span>Área no cadastro</span>' : null,
     d.preco ? '<b>' + fmt(d.preco, 0) + ' €</b><span>Preço</span>' : null,
     d.ha && d.preco ? '<b>' + fmt(Math.round(d.preco / d.ha), 0) + ' €/ha</b><span>Preço por hectare</span>' : null,
     d.concelho ? '<b>' + esc(d.concelho) + '</b><span>Concelho</span>' : null
@@ -351,7 +357,7 @@ function mostrar(d, c, est, cls) {
     (d.pistas && d.pistas.length ? '<div class="etq">' + d.pistas.map(p => '<span>' + esc(p) + '</span>').join('') + '</div>' : '') +
     (d.resumo ? '<div class="resumo" id="rs">' + esc(d.resumo) + '</div><button class="mais" id="rm" type="button">Ler mais</button>' : '') + '</article>';
   if (c && c.fs) {
-    h += '<article class="ficha"><h2>O terreno</h2><p class="ag">' + c.fs.length + (c.fs.length > 1 ? ' prédios' : ' prédio') + ' · ' + fmt(c.L[0].soma) + ' ha</p>' +
+    h += '<article class="ficha"><h2>' + (c.amb ? 'A zona' : 'O terreno') + '</h2><p class="ag">' + (c.amb ? c.fs.length + ' prédios das hipóteses mais prováveis' : c.fs.length + (c.fs.length > 1 ? ' prédios' : ' prédio') + ' · ' + fmt(c.L[0].soma) + ' ha') + '</p>' +
       '<h3>Ocupação do solo</h3><div id="t-cos" class="espera">a ler…</div>' +
       '<h3>Relevo</h3><div id="t-rel" class="espera">a ler…</div>' +
       '<h3>Condicionantes</h3><div id="t-cond" class="espera">a ler…</div>' +
