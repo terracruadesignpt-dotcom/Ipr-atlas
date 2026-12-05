@@ -36,6 +36,10 @@ export default {
       if (u.pathname.startsWith('/api/')) return Response.json({ erro: 'sem sessão' }, { status: 401 });
       return new Response(paginaEntrada(false), { headers: H });
     }
+    if (u.pathname === '/api/descobrir') {
+      try { return await descobrir(u.searchParams.get('site') || ''); }
+      catch (e) { return Response.json({ erro: String(e && e.message || e) }, { status: 500 }); }
+    }
     if (u.pathname === '/api/anuncio') {
       try { return await lerAnuncio(u.searchParams.get('url') || ''); }
       catch (e) { return Response.json({ erro: 'Não foi possível ler este anúncio (' + (e && e.message || 'erro') + ').' }, { status: 500 }); }
@@ -283,3 +287,36 @@ function mostrar(d){
  $('#res').scrollIntoView({behavior:'smooth',block:'start'})}
 function mail(prod,d){return 'mailto:nuno@regenerativo.pt?subject='+encodeURIComponent('Extrema · '+prod+' · '+(d.titulo||''))+'&body='+encodeURIComponent('Anúncio: '+$('#u').value+'\\nFreguesia: '+(d.freguesia||'?')+'\\nÁrea: '+(d.ha??'?')+' ha\\n')}
 }</script></body></html>`;
+
+// ---------- ensaio interno: encontrar anúncios rurais no site de uma agência ----------
+const UA = { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'accept-language': 'pt-PT,pt;q=0.9' };
+const DETALHE = /\/(imovel|imoveis|propriedade|propriedades|property|properties|anuncio|listing|listings|detalhe|detalhes|ficha|herdade|quinta|terreno|venda|comprar|buy|for-sale|immobilier|imoveis-venda)\/[^?#]*?(\d{3,}|[a-z0-9-]{12,})/i;
+const RURAL = /quinta|herdade|terreno|r[uú]stic|monte|propriedade|farm|estate|rural|hectar|\bha\b|olival|vinha|montado/i;
+const LISTA = /imoveis|im[oó]veis|comprar|venda|propriedades|properties|listings|buy|portfolio|rustic|herdades|quintas|terrenos/i;
+function linksDe(html, base) {
+  const out = [];
+  for (const m of html.matchAll(/href=["']([^"'#]+)["']/gi)) {
+    try { const u = new URL(m[1], base); if (u.hostname.replace(/^www\./, '') === base.hostname.replace(/^www\./, '')) out.push(u.toString()); } catch {}
+  }
+  return [...new Set(out)];
+}
+async function descobrir(site) {
+  let base; try { base = new URL(/^https?:/.test(site) ? site : 'https://' + site); } catch { return Response.json({ erro: 'site inválido' }, { status: 400 }); }
+  const ler = async u => { const r = await fetch(u, { headers: UA, redirect: 'follow' }); return { ok: r.ok, st: r.status, url: r.url, html: r.ok ? (await r.text()).slice(0, 600000) : '' }; };
+  let p = await ler(base.toString());
+  if (!p.ok) return Response.json({ erro: 'site respondeu ' + p.st }, { status: 200 });
+  base = new URL(p.url);
+  const plataforma = /egorealestate/i.test(p.html) ? 'eGO' : /wp-content/i.test(p.html) ? 'WordPress' : /__NEXT_DATA__|_next\//.test(p.html) ? 'Next.js' : /remax/i.test(base.hostname) ? 'RE/MAX' : 'outra';
+  let ls = linksDe(p.html, base);
+  let det = ls.filter(l => DETALHE.test(new URL(l).pathname));
+  if (det.filter(l => RURAL.test(l)).length < 2) {
+    const listas = ls.filter(l => LISTA.test(new URL(l).pathname) && !DETALHE.test(new URL(l).pathname)).sort((a, b) => (RURAL.test(b) ? 1 : 0) - (RURAL.test(a) ? 1 : 0)).slice(0, 2);
+    for (const l of listas) {
+      const q = await ler(l);
+      if (q.ok) { const ls2 = linksDe(q.html, base); det = [...new Set([...det, ...ls2.filter(x => DETALHE.test(new URL(x).pathname))])]; }
+      if (det.filter(l => RURAL.test(l)).length >= 2) break;
+    }
+  }
+  const rurais = det.filter(l => RURAL.test(l));
+  return Response.json({ site: base.hostname, plataforma, n: det.length, links: (rurais.length ? rurais : det).slice(0, 3) });
+}
