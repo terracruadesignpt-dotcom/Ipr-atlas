@@ -114,14 +114,15 @@ async function lerAnuncio(url) {
   }
   // 2.º Next.js (Imovirtual e outros portais OLX): dados do anúncio em __NEXT_DATA__
   const nd = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
-  if (!ld && nd) {
+  let nx = null;
+  if (nd) {
     try {
       const ad = JSON.parse(nd[1]).props?.pageProps?.ad;
       if (ad) {
         const a = ad.location?.address || {};
         const nm = x => (x && (x.name || x.code)) || '';
         const areaM2 = +(ad.target?.Area || ad.target?.Terrain_area || 0);
-        ld = {
+        nx = {
           name: ad.title, description: ad.description || '',
           offers: { price: ad.target?.Price || ad.price?.value || null },
           _local: (() => {
@@ -134,11 +135,13 @@ async function lerAnuncio(url) {
           _ha: areaM2 >= 1000 ? Math.round(areaM2 / 100) / 100 : null,
           _ref: ad.referenceId || ''
         };
-        if (!ld._local[0]) {
+        if (!nx._local[0]) {
           const tt = (html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '';
           const m = tt.match(/-\s*([^,-]+),\s*([^,-]+),\s*([^,-]+)\s*-\s*\d+/);
-          if (m) ld._local = [m[2].trim(), m[1].trim()];
+          if (m) nx._local = [m[2].trim(), m[1].trim()];
         }
+        if (!ld) ld = nx;
+        else { ld._local = nx._local; ld._ha = nx._ha; ld._coord = nx._coord; ld._ref = ld._ref || nx._ref; }
       }
     } catch {}
   }
@@ -156,7 +159,8 @@ async function lerAnuncio(url) {
   // local: palavras-chave da eGO («Tipo,Estado,Concelho,Freguesia…»), morada estruturada, ou «Concelho > Freguesia»
   let concelho = '', freguesia = '';
   const kw = meta(html, 'keywords').split(',').map(s => s.trim()).filter(Boolean);
-  if (kw.length >= 4 && !/http/.test(kw.join(''))) { concelho = kw[2]; freguesia = kw.slice(3).join(', '); }
+  if (nx && nx._local && nx._local[0]) { concelho = nx._local[0]; freguesia = nx._local[1] || ''; }
+  if (!concelho && kw.length >= 4 && !/http/.test(kw.join(''))) { concelho = kw[2]; freguesia = kw.slice(3).join(', '); }
   if (!concelho && ld && ld._local && ld._local[0]) { concelho = ld._local[0]; freguesia = ld._local[1] || ''; }
   const ad = ld && (ld.address || (ld.about && ld.about.address) || (ld.itemOffered && ld.itemOffered.address));
   if (!concelho && ad) { concelho = ad.addressLocality || ad.addressRegion || ''; freguesia = ad.streetAddress || ''; }
