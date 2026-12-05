@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IPR Atlas</title>
+<meta name="description" content="IPR Atlas: veja e perceba um terreno em Portugal. Ortofotos, cadastro, ocupação do solo, relevo, REN, RAN, Rede Natura e perigosidade de incêndio, numa ficha por prédio.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css">
 <style>
 :root{--esc:#14200F;--verde:#94BE39;--papel:#F4F2EB;--musgo:#404632;--oliva:#64703F;--salva:#A9B88A;--nevoa:#C9CFBC}
@@ -27,7 +28,7 @@ html,body{margin:0;height:100%;background:var(--esc);color:var(--papel);font:15p
 .lista button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--papel);font:inherit;padding:8px 12px;cursor:pointer}
 .lista button:hover{background:var(--musgo)}
 .fundos{position:absolute;left:10px;bottom:28px;z-index:5;display:flex;gap:4px;background:rgba(20,32,15,.92);border:1px solid var(--musgo);border-radius:10px;padding:5px;flex-wrap:wrap}
-.fundos button{padding:6px 10px;font-size:13px}
+.fundos button{padding:6px 10px;font-size:13px;min-height:36px}
 .fundos button[aria-pressed=true]{background:var(--verde);color:var(--esc);font-weight:600}
 .painel{position:absolute;top:72px;right:10px;width:330px;max-width:calc(100% - 20px);max-height:calc(100% - 120px);overflow:auto;z-index:5;background:rgba(20,32,15,.95);border:1px solid var(--musgo);border-radius:12px;padding:14px 16px;display:none}
 .painel h2{margin:0 0 6px;font-size:17px}
@@ -38,7 +39,7 @@ html,body{margin:0;height:100%;background:var(--esc);color:var(--papel);font:15p
 .painel .nota{color:var(--nevoa);font-size:13px;margin-top:10px}
 .aviso{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;background:var(--esc);border:1px solid var(--verde);border-radius:10px;padding:8px 14px;font-size:14px;display:none}
 .camadas{position:absolute;left:10px;bottom:78px;z-index:5;background:rgba(20,32,15,.92);border:1px solid var(--musgo);border-radius:10px;padding:8px 12px;font-size:13px}
-.camadas label{display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer}
+.camadas label{display:flex;gap:8px;align-items:center;padding:6px 0;min-height:32px;cursor:pointer}
 .camadas input{accent-color:var(--verde);width:16px;height:16px}
 .painel h3{font-size:13px;font-weight:600;color:var(--salva);margin:14px 0 6px;text-transform:none}
 .barras{display:grid;gap:4px;font-size:13px}
