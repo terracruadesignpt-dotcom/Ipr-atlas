@@ -83,21 +83,34 @@ async function lerAnuncio(url) {
     html = (await r.text()).slice(0, 1500000);
   } catch (e) { return Response.json({ erro: 'Não foi possível abrir o anúncio.' }, { status: 502 }); }
 
-  const titulo = meta(html, 'og:title') || limpar((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '');
+  // 1.º os dados estruturados (schema.org RealEstateListing, usados pela eGO e por muitos portais)
+  let ld = null;
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const j = JSON.parse(m[1]);
+      const lista = Array.isArray(j) ? j : (j['@graph'] || [j]);
+      ld = lista.find(x => /RealEstateListing|Product|Offer|House|Residence|Place/i.test(String(x['@type']))) || ld;
+    } catch {}
+  }
+  const titulo = (ld && ld.name) || meta(html, 'og:title') || limpar((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '');
   const texto = limpar(html);
-  let desc = '';
-  const i = texto.search(/Descrição do Imóvel|Descrição|Description/i);
-  if (i >= 0) desc = texto.slice(i, i + 4000).replace(/^(Descrição do Imóvel|Descrição|Description)\s*/i, '');
+  let desc = ld && ld.description ? limpar(ld.description) : '';
+  if (desc.length < 120) {
+    const i = texto.search(/Descrição do Imóvel|Descrição|Description/i);
+    if (i >= 0) desc = texto.slice(i, i + 4000).replace(/^(Descrição do Imóvel|Descrição|Description)\s*/i, '');
+  }
   if (desc.length < 120) desc = meta(html, 'og:description') || meta(html, 'description') || desc;
-  const tudo = (titulo + '\n' + desc).slice(0, 6000);
+  const tudo = (titulo + '\n' + desc).slice(0, 8000);
 
-  // local
+  // local: palavras-chave da eGO («Tipo,Estado,Concelho,Freguesia…»), morada estruturada, ou «Concelho > Freguesia»
   let concelho = '', freguesia = '';
-  const g = texto.match(/\n\s*([A-ZÀ-Ý][\wÀ-ÿ' .-]{2,40}?)\s*>\s*([A-ZÀ-Ý][^\n>]{2,90})\n/);
-  if (g) { concelho = g[1].trim(); freguesia = g[2].trim(); }
-  else {
-    const h = texto.match(/\n\s*([A-ZÀ-Ý][\wÀ-ÿ' .-]{2,40}),\s*([A-ZÀ-Ý][^\n,]{2,90})\n/);
-    if (h) { concelho = h[1].trim(); freguesia = h[2].trim(); }
+  const kw = meta(html, 'keywords').split(',').map(s => s.trim()).filter(Boolean);
+  if (kw.length >= 4 && !/http/.test(kw.join(''))) { concelho = kw[2]; freguesia = kw.slice(3).join(', '); }
+  const ad = ld && (ld.address || (ld.about && ld.about.address) || (ld.itemOffered && ld.itemOffered.address));
+  if (!concelho && ad) { concelho = ad.addressLocality || ad.addressRegion || ''; freguesia = ad.streetAddress || ''; }
+  if (!concelho) {
+    const g = texto.match(/\n\s*([A-ZÀ-Ý][\wÀ-ÿ' .-]{2,40}?)\s*>\s*([A-ZÀ-Ý][^\n>]{2,90})\n/);
+    if (g) { concelho = g[1].trim(); freguesia = g[2].trim(); }
   }
   // área
   let ha = null;
@@ -108,9 +121,10 @@ async function lerAnuncio(url) {
     if (m2) { const n = num(m2[1]); if (n >= 1000) ha = Math.round(n / 100) / 100; }
   }
   if (ha && ha > 20000) ha = null;
-  const p = texto.match(/(\d{1,3}(?:[ .]\d{3})+)\s*€/);
-  const preco = p ? num(p[1]) : null;
-  const ref = (texto.match(/Ref(?:erência|\.)?\s*:?\s*([A-Z0-9][\w-]{1,20})/i) || [])[1] || '';
+  const of = ld && (Array.isArray(ld.offers) ? ld.offers[0] : ld.offers);
+  let preco = of && of.price ? +of.price : null;
+  if (!preco) { const p = texto.match(/(\d{1,3}(?:[ .]\d{3})+)\s*€/); preco = p ? num(p[1]) : null; }
+  const ref = (tudo.match(/(?:N\/\s*)?Ref(?:erência|rª|ª|\.)?\s*\.?\s*:?\s*([A-Z0-9][\w-]{1,20})/i) || [])[1] || '';
   const artigos = (tudo.match(/(\d+)\s*(?:artigos|prédios|parcelas)/i) || [])[1] || '';
   const baixo = tudo.toLowerCase();
   const pistas = PISTAS.filter(([re]) => new RegExp(re, 'i').test(baixo)).map(x => x[1]);
