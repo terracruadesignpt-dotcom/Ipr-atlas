@@ -342,14 +342,14 @@ function condicionantes(fs,id){
     ["Rede Natura 2000 · ZPE",consulta(ICNF+"RN2000/MapServer",0,fs,"site_name,site_code"),function(a){return a.site_name+" ("+a.site_code+")"}],
     ["Área protegida",consulta(ICNF+"RNAP/MapServer",0,fs,"nome_ap,classifica"),function(a){return a.classifica+" "+a.nome_ap}],
     ["Zona adjacente (cheias)",consulta(APA+"SNIAmb/ZonasAdjacentes_PubDR/MapServer",0,fs),function(){return "abrangido"}],
-    ["Linhas de água",consulta(APA+"SNIAmb/RdHidrografica_GeoCodificada/MapServer",0,fs),function(a){var k=Object.keys(a).filter(function(k){return /nome|name/i.test(k)})[0];return k&&a[k]?a[k]:""}]
+    ["Linhas de água",consulta(APA+"SNIAmb/RdHidrografica_GeoCodificada/MapServer",0,fs,"streamorder_order"),null]
   ];
   Promise.all(L.map(function(l){return l[1].then(function(r){return r},function(){return null})})).then(function(R){
     if(id!==fichaN)return; var el=$("#p-cond"); if(!el)return; el.className="";
     var h='<dl>'; R.forEach(function(r,i){
       var v; if(r===null) v='<span class="espera">sem resposta do serviço</span>';
       else if(!r.length) v=i===4?"nenhuma linha de água cartografada":"não";
-      else {var n=r.map(L[i][2]).filter(Boolean), u=n.filter(function(x,j){return n.indexOf(x)===j}); v=i===4?(u.length?esc(u.slice(0,5).join(", "))+(u.length>5?" e mais "+(u.length-5):""):r.length+" troços sem nome"):esc(u.join("; "));}
+      else {var n=i===4?[]:r.map(L[i][2]).filter(Boolean), u=n.filter(function(x,j){return n.indexOf(x)===j}); v=i===4?r.length+(r.length>1?" troços":" troço")+", ordem de Strahler até "+Math.max.apply(null,r.map(function(a){return +a.streamorder_order||0})):esc(u.join("; "));}
       h+='<dt>'+L[i][0]+'</dt><dd>'+v+'</dd>';
     });
     el.innerHTML=h+'</dl><p class="nota">Indicação, não substitui a planta de condicionantes do PDM. RAN, REN e PDM do SNIT entram a seguir.</p>';
