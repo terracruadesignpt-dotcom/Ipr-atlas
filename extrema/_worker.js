@@ -168,6 +168,15 @@ async function lerAnuncio(url) {
     const m = T().match(/\n\s*Área(?: do)? (?:Terreno|Total|Bruta do Terreno|de Terreno)\s*:?\s*\n?\s*([\d.,\s]+)\s*(ha|hectares?|m2|m²)/i);
     if (m) { const n = num(m[1]); ha = /h/i.test(m[2]) ? n : (n >= 500 ? Math.round(n / 100) / 100 : null); }
   }
+  if (!ha) {
+    const m = T().match(/([\d.,\s]{3,})\s*(ha|m2|m²)\s*\n?\s*Área(?: do)? (?:Terreno|Total|de Terreno)/i);
+    if (m) { const n = num(m[1]); ha = /h/i.test(m[2]) ? n : (n >= 500 ? Math.round(n / 100) / 100 : null); }
+  }
+  if (!ha) {
+    const i = T().search(/Descrição|Description/i);
+    const m = i >= 0 ? T().slice(i, i + 5000).match(/(\d+(?:[.,]\d+)?)\s*(?:ha\b|hectares?)/i) : null;
+    if (m) ha = num(m[1]);
+  }
   if (ha && ha > 20000) ha = null;
   const of = ld && (Array.isArray(ld.offers) ? ld.offers[0] : ld.offers);
   let preco = of && of.price ? +of.price : null;
