@@ -37,7 +37,7 @@
   }
 
   // ---------- 1. vista de engenharia ----------
-  var FUNDOS = [["f_ortosat", "Ortofoto 2023", "Orthophoto 2023"], ["f_orto18", "Ortofoto 2018", "Orthophoto 2018"], ["f_mapa", "Mapa", "Map"], ["f_relevo", "Relevo", "Relief"]];
+  var FUNDOS = [["f_o25", "Ortofoto 2025", "Orthophoto 2025"], ["f_ortosat", "Ortofoto 2023", "Orthophoto 2023"], ["f_orto18", "Ortofoto 2018", "Orthophoto 2018"], ["f_mapa", "Mapa", "Map"], ["f_relevo", "Relevo", "Relief"]];
   var GRUPOS = [
     ["rel", "Relevo (LiDAR da DGT)", "Terrain (DGT LiDAR)", ["r_curvas", "r_somb", "r_hipso", "l_declives", "l_streams", "r_cotas", "r_cdgt"]],
     ["prop", "Propriedade e limites", "Property and boundaries", ["cad", "bupi", "caop", "concelhos"]],
