@@ -86,7 +86,7 @@ var FUNDOS={
 };
 var PT=[[-9.6,36.9],[-6.1,42.2]];
 
-var map=new maplibre.Map({
+var map=new maplibregl.Map({
   container:"mapa",
   style:{version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources:{
@@ -108,9 +108,9 @@ var map=new maplibre.Map({
     ]},
   bounds:PT, fitBoundsOptions:{padding:40}, attributionControl:{compact:true}, maxPitch:0
 });
-map.addControl(new maplibre.NavigationControl({showCompass:false}),"bottom-right");
-map.addControl(new maplibre.GeolocateControl({positionOptions:{enableHighAccuracy:true}}),"bottom-right");
-map.addControl(new maplibre.ScaleControl({unit:"metric"}),"bottom-left");
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),"bottom-right");
+map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true}}),"bottom-right");
+map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
 map.once("idle",function(){$("#medida").textContent="mapa pronto em "+((performance.now()-T0)/1000).toFixed(1)+" s";});
 
 // ---------- fundos ----------
