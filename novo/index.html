@@ -238,7 +238,8 @@ function mostrarPredios(){
     '<dt>Freguesia</dt><dd id="p-freg">'+(fregCache[p.administrativeunit]||p.administrativeunit)+'</dd></dl>'+
     '<h3>Ocupação do solo (COS2023)</h3><div id="p-cos" class="espera">a ler…</div>'+
     '<h3>Relevo</h3><div id="p-rel" class="espera">a ler…</div>'+
-    '<p class="nota">Cadastro predial e COS2023 da DGT; relevo Mapterhorn sobre LiDAR da DGT. Valores por amostragem, para ler o terreno; não substituem a certidão matricial, o registo predial nem um levantamento.</p>'+
+    '<h3>Condicionantes</h3><div id="p-cond" class="espera">a ler…</div>'+
+    '<p class="nota">Cadastro predial e COS2023 da DGT; relevo Mapterhorn sobre LiDAR da DGT; Rede Natura e áreas protegidas do ICNF; zonas adjacentes e rede hidrográfica da Agência Portuguesa do Ambiente. Valores por amostragem, para ler o terreno; não substituem a certidão matricial, o registo predial nem um levantamento.</p>'+
     '<div class="acoes"><button id="p-link">Copiar ligação</button><button id="p-pdf">Imprimir ou PDF</button></div>';
   $("#p-link").onclick=copiarLigacao; $("#p-pdf").onclick=imprimir;
   guardarNoEndereco();
@@ -312,6 +313,7 @@ function ficha(fs){
     var l4=Object.keys(c4).sort(function(a,b){return c4[b]-c4[a]}).filter(function(k){return c4[k]/n>=.01}).slice(0,6).map(function(k){var cod=Object.keys(COS1).filter(function(d){return F.some(function(f){return f.properties.cos23_n4_l===k&&String(f.properties.cos23_n4_c)[0]===d})})[0];return [k,Math.round(100*c4[k]/n),(COS1[cod]||["","#888"])[1]]});
     var el=$("#p-cos"); el.className=""; el.innerHTML=barras(l4);
   }).catch(function(){var el=$("#p-cos");if(el)el.textContent="O serviço da COS não respondeu.";});
+  condicionantes(fs,id);
   // relevo
   relevo(A).then(function(R){
     if(id!==fichaN)return; var el=$("#p-rel"); el.className="";
@@ -323,6 +325,37 @@ function ficha(fs){
       '<dt>Exposição</dt><dd>'+["N","E","S","O"].map(function(k){return k+" "+Math.round(100*ex[k]/tot)+" %"}).join(" · ")+'</dd></dl>'+barras(cls.filter(function(c){return c[1]>0}));
   }).catch(function(){var el=$("#p-rel");if(el)el.textContent="O relevo não carregou.";});
 }
+// ---------- Condicionantes (serviços ArcGIS com CORS: ICNF e APA) ----------
+var ICNF="https://sigservices.icnf.pt/server/rest/services/BDG/", APA="https://sniambgeoogc.apambiente.pt/getogc/rest/services/";
+function aneis(fs){
+  var r=[]; fs.forEach(function(f){var g=f.geometry,P=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];P.forEach(function(pl){pl.forEach(function(a){var k=Math.max(1,Math.ceil(a.length/300));var s=a.filter(function(_,i){return i%k===0});s.push(a[a.length-1]);r.push(s);});});});
+  return r;
+}
+function consulta(base,camada,fs,campos){
+  var b=new URLSearchParams({geometry:JSON.stringify({rings:aneis(fs),spatialReference:{wkid:4326}}),geometryType:"esriGeometryPolygon",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:campos||"*",returnGeometry:"false",f:"json"});
+  return fetch(base+"/"+camada+"/query",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:b}).then(function(r){return r.json()}).then(function(j){if(j.error)throw j.error;return (j.features||[]).map(function(f){return f.attributes})});
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
+function condicionantes(fs,id){
+  var L=[
+    ["Rede Natura 2000 · ZEC",consulta(ICNF+"RN2000/MapServer",1,fs,"site_name,site_code"),function(a){return a.site_name+" ("+a.site_code+")"}],
+    ["Rede Natura 2000 · ZPE",consulta(ICNF+"RN2000/MapServer",0,fs,"site_name,site_code"),function(a){return a.site_name+" ("+a.site_code+")"}],
+    ["Área protegida",consulta(ICNF+"RNAP/MapServer",0,fs,"nome_ap,classifica"),function(a){return a.classifica+" "+a.nome_ap}],
+    ["Zona adjacente (cheias)",consulta(APA+"SNIAmb/ZonasAdjacentes_PubDR/MapServer",0,fs),function(){return "abrangido"}],
+    ["Linhas de água",consulta(APA+"SNIAmb/RdHidrografica_GeoCodificada/MapServer",0,fs),function(a){var k=Object.keys(a).filter(function(k){return /nome|name/i.test(k)})[0];return k&&a[k]?a[k]:""}]
+  ];
+  Promise.all(L.map(function(l){return l[1].then(function(r){return r},function(){return null})})).then(function(R){
+    if(id!==fichaN)return; var el=$("#p-cond"); if(!el)return; el.className="";
+    var h='<dl>'; R.forEach(function(r,i){
+      var v; if(r===null) v='<span class="espera">sem resposta do serviço</span>';
+      else if(!r.length) v=i===4?"nenhuma linha de água cartografada":"não";
+      else {var n=r.map(L[i][2]).filter(Boolean), u=n.filter(function(x,j){return n.indexOf(x)===j}); v=i===4?(u.length?esc(u.slice(0,5).join(", "))+(u.length>5?" e mais "+(u.length-5):""):r.length+" troços sem nome"):esc(u.join("; "));}
+      h+='<dt>'+L[i][0]+'</dt><dd>'+v+'</dd>';
+    });
+    el.innerHTML=h+'</dl><p class="nota">Indicação, não substitui a planta de condicionantes do PDM. RAN, REN e PDM do SNIT entram a seguir.</p>';
+  });
+}
+
 var telhas={};
 function telha(z,x,y){var k=z+"/"+x+"/"+y; if(!telhas[k]) telhas[k]=fetch("https://tiles.mapterhorn.com/"+k+".webp").then(function(r){if(!r.ok)throw r.status;return r.blob()}).then(createImageBitmap).then(function(b){var c=new OffscreenCanvas(b.width,b.height),g=c.getContext("2d");g.drawImage(b,0,0);return {w:b.width,d:g.getImageData(0,0,b.width,b.height).data};}); return telhas[k];}
 function relevo(A){
