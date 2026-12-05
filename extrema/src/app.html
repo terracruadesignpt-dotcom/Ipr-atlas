@@ -161,16 +161,18 @@ async function predios(cods, cb) {
   for (const c of cods) {
     const q = O + 'cadastro/items?f=json&limit=100&administrativeunit=' + c;
     const j0 = await jget(q + '&offset=0'); const tot = j0.numberMatched || 0;
-    if (tot <= 1000) { juntar(tot > 100 ? await paginas(q, tot) : (j0.features || [])); continue; }
-    // mais de 1000 prédios: dividir a freguesia em quadrados até cada um ter menos de 1000
+    if (tot > 0 && tot <= 1000) { juntar(tot > 100 ? await paginas(q, tot) : (j0.features || [])); continue; }
+    // mais de 1000 prédios, ou código de freguesia diferente no cadastro (freguesias desagregadas em 2025):
+    // ler por quadrados dentro da freguesia e ficar com os prédios cujo centro cai dentro dela
     const fg = await jget(O + 'freguesias/items?f=json&limit=1&dtmnfr=' + c);
-    const bb0 = caixa(fg.features || []);
-    const pilha = [bb0]; let n = 0;
-    while (pilha.length && n++ < 80) {
-      const bb = pilha.pop(), qb = q + '&bbox=' + bb.join(',');
+    const geo = (fg.features || [])[0]; if (!geo) continue;
+    const base = tot > 0 ? q : O + 'cadastro/items?f=json&limit=100';
+    const pilha = [caixa([geo])]; let n = 0; const dentroFreg = [];
+    while (pilha.length && n++ < 120) {
+      const bb = pilha.pop(), qb = base + '&bbox=' + bb.join(',');
       const j = await jget(qb + '&offset=0'), t = j.numberMatched || 0;
       if (t > 1000) { const mx = (bb[0] + bb[2]) / 2, my = (bb[1] + bb[3]) / 2; pilha.push([bb[0], bb[1], mx, my], [mx, bb[1], bb[2], my], [bb[0], my, mx, bb[3]], [mx, my, bb[2], bb[3]]); }
-      else juntar(t > 100 ? await paginas(qb, t) : (j.features || []));
+      else { const fs = t > 100 ? await paginas(qb, t) : (j.features || []); juntar(tot > 0 ? fs : fs.filter(f => f.geometry && dentro(centro(f), geo.geometry))); }
     }
   }
   return [...vistos.values()];
@@ -214,6 +216,7 @@ function caixa(fs) {
   fs.forEach(f => JSON.stringify(f.geometry.coordinates).replace(/-?\d+\.\d+,-?\d+\.\d+/g, p => { const c = p.split(',').map(Number); x[0] = Math.min(x[0], c[0]); x[1] = Math.min(x[1], c[1]); x[2] = Math.max(x[2], c[0]); x[3] = Math.max(x[3], c[1]); return p; }));
   return x;
 }
+function centro(f) { const b = caixa([f]); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; }
 function amostras(fs, n) {
   const bb = caixa(fs), w = bb[2] - bb[0], h = bb[3] - bb[1], k = Math.cos((bb[1] + bb[3]) / 2 * Math.PI / 180), step = Math.sqrt(w * k * h / n) || 1e-4, pts = [];
   for (let y = bb[1] + step / 2; y < bb[3]; y += step) for (let x = bb[0] + step / (2 * k); x < bb[2]; x += step / k) { const p = [x, y]; if (fs.some(f => dentro(p, f.geometry))) pts.push(p); }
