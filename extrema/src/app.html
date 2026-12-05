@@ -308,13 +308,28 @@ async function correr(url) {
   const viz = vizinhos(P); let C = combinacoes(P, viz, d.ha, d.artigos, 0.025);
   if (!C.lista.length) C = combinacoes(P, viz, d.ha, d.artigos, 0.07);
   const L = C.lista;
-  passo(4, L.length ? L.length + (L.length === 1 ? ' hipótese' : ' hipóteses') : 'nenhuma combinação bate com a área');
+  // ponto do anúncio (Imovirtual traz coordenadas; com raio ≤ 500 m é o alfinete do anunciante)
+  let perto = 0;
+  if (L.length && d.coord && d.coord[2] && d.coord[2] <= 500) {
+    const pt = [d.coord[0], d.coord[1]], k = Math.cos(pt[1] * Math.PI / 180) * 111320;
+    const dist = f => { if (dentro(pt, f.geometry)) return 0; const b = caixa([f]); const dx = Math.max(b[0] - pt[0], 0, pt[0] - b[2]) * k, dy = Math.max(b[1] - pt[1], 0, pt[1] - b[3]) * 110540; return Math.hypot(dx, dy); };
+    const cache = new Map(), dP = i => { if (!cache.has(i)) cache.set(i, dist(P[i])); return cache.get(i); };
+    L.forEach(h => { h.dist = Math.min(...h.ids.map(dP)); });
+    const lim = d.coord[2] + 150;
+    L.sort((a, b) => ((a.dist > lim) - (b.dist > lim)) || (a.dist > lim ? a.dist - b.dist : 0));
+    perto = L.filter(h => h.dist <= lim).length;
+  }
+  passo(4,L.length ? L.length + (L.length === 1 ? ' hipótese' : ' hipóteses') : 'nenhuma combinação bate com a área');
   const pequenos = P.filter(f => (f.properties.areavalue || 0) < 20000).length / P.length > 0.7;
   if (!L.length) return mostrar(d, { P, L, F }, pequenos ? 'Nesta zona os prédios são pequenos e a área de ' + fmt(d.ha) + ' ha junta muitos deles: a soma automática não chega. Fica para a equipa, pelas fotografias.' : 'Nenhum conjunto de prédios contíguos soma ' + fmt(d.ha) + ' ha nesta zona. A área do anúncio pode ser a da matriz, ou o prédio estar noutra freguesia. Fica para a equipa.', 'medio');
   const melhor = L[0], fs = melhor.ids.map(i => P[i]);
-  const unico = L.length === 1 || (L[1].ids.length > melhor.ids.length && melhor.desvio < 0.01);
-  const est = unico
-    ? 'Encontrámos um conjunto de ' + melhor.ids.length + (melhor.ids.length > 1 ? ' prédios contíguos' : ' prédio') + ' com ' + fmt(melhor.soma) + ' ha, a área do anúncio. Falta confirmar pelas fotografias.'
+  const unico = L.length === 1 || perto === 1 || (!perto && L[1].ids.length > melhor.ids.length && melhor.desvio < 0.01);
+  const est = perto === 1 && L.length > 1
+    ? 'Entre ' + L.length + ' conjuntos que batem com a área, só um fica junto ao ponto marcado no anúncio: ' + melhor.ids.length + (melhor.ids.length > 1 ? ' prédios contíguos' : ' prédio') + ' com ' + fmt(melhor.soma) + ' ha. Falta confirmar pelas fotografias.'
+    : perto > 1
+    ? 'Há ' + perto + ' conjuntos de prédios junto ao ponto do anúncio que batem com a área. A ficha abaixo é do mais provável; a confirmação pelas fotografias escolhe entre eles.'
+    : unico
+    ?'Encontrámos um conjunto de ' + melhor.ids.length + (melhor.ids.length > 1 ? ' prédios contíguos' : ' prédio') + ' com ' + fmt(melhor.soma) + ' ha, a área do anúncio. Falta confirmar pelas fotografias.'
     : 'Há ' + L.length + ' conjuntos de prédios que batem com a área. A ficha abaixo é do mais provável; a confirmação pelas fotografias escolhe entre eles.';
   mostrar(d, { P, L, F, fs }, est, unico ? 'alto' : 'medio');
   const A = amostras(fs, 1200);
